@@ -17,10 +17,9 @@ use nom::{
     bytes::complete::{tag, take_until, take_while_m_n},
     character::complete::{char, digit1, hex_digit1, multispace0, multispace1, none_of},
     combinator::{map, map_opt, opt, recognize, value, verify},
-    IResult,
+    IResult, Parser,
     multi::{many0, many1},
     sequence::delimited,
-    sequence::tuple,
 };
 use nom::bytes::complete::{escaped, take_while1};
 use nom::character::complete::{one_of, satisfy};
@@ -112,7 +111,7 @@ pub enum DtdDecl {
 
 // document ::= ( prolog element misc*)
 fn document(input: &str) -> IResult<&str, XMLDocument<'_>> {
-    map(tuple((opt(prolog), multispace0, element, opt(misc))), |(p, _, e, m)| {
+    map((opt(prolog), multispace0, element, opt(misc)), |(p, _, e, m)| {
         let pr = p.unwrap_or((None, vec![]));
 
         XMLDocument {
@@ -121,97 +120,97 @@ fn document(input: &str) -> IResult<&str, XMLDocument<'_>> {
             xmldecl: pr.0,
             prologue: pr.1,
         }
-    })(input)
+    }).parse(input)
 }
 
 // prolog ::= XMLDecl misc* (doctypedecl Misc*)?
 fn prolog(input: &str) -> IResult<&str, (Option<XMLdecl>, Vec<XMLNode<'_>>)> {
-    map(tuple((opt(xmldecl), opt(doctypedecl))), |(x, dtd)| {
+    map((opt(xmldecl), opt(doctypedecl)), |(x, dtd)| {
         (x, dtd.map_or(vec![], |d| d))
-    })(input)
+    }).parse(input)
 }
 
 fn xmldecl(input: &str) -> IResult<&str, XMLdecl> {
     map(
-        tuple((
+        (
             tag("<?xml"),
             multispace0,
             map(
-                tuple((
+                (
                     tag("version"),
                     multispace0,
                     tag("="),
                     multispace0,
                     delimited_string,
-                )),
+                ),
                 |(_, _, _, _, v)| v,
             ),
             multispace0,
             opt(map(
-                tuple((
+                (
                     tag("encoding"),
                     multispace0,
                     tag("="),
                     multispace0,
                     delimited_string,
-                )),
+                ),
                 |(_, _, _, _, e)| e,
             )),
             multispace0,
             opt(map(
-                tuple((
+                (
                     tag("standalone"),
                     multispace0,
                     tag("="),
                     multispace0,
                     delimited_string,
-                )),
+                ),
                 |(_, _, _, _, s)| s,
             )),
             multispace0,
             tag("?>"),
-        )),
+        ),
         |(_, _, ver, _, enc, _, sta, _, _)| XMLdecl {
             version: String::from(ver),
             encoding: enc.map(String::from),
             standalone: sta.map(String::from),
         },
-    )(input)
+    ).parse(input)
 }
 
 fn doctypedecl(input: &str) -> IResult<&str, Vec<XMLNode<'_>>> {
     map(
-        tuple((
+        (
             tag("<!DOCTYPE"),
             multispace1,
             qualname,
-            map(opt(map(tuple((multispace1, externalid)), |e| e)), |e| e),
+            map(opt(map((multispace1, externalid), |e| e)), |e| e),
             multispace0,
             opt(map(
-                tuple((
+                (
                     tag("["),
                     multispace0,
                     intsubset,
                     multispace0,
                     tag("]"),
                     multispace0,
-                )),
+                ),
                 |(_, _, i, _, _, _)| i,
             )),
             tag(">"),
-        )),
+        ),
         |(_, _, _n, _extid, _, intss, _)| {
             // TODO: the name must match the document element
             intss.map_or(vec![], |i| i)
         },
-    )(input)
+    ).parse(input)
 }
 
 // TODO: parameter entities
 // intSubset ::= (markupdecl | DeclSep)*
 // markupdecl ::= elementdecl | AttlistDecl | EntityDecl | NotationDecl | PI | Comment
 fn intsubset(input: &str) -> IResult<&str, Vec<XMLNode<'_>>> {
-    many0(alt((entitydecl, processing_instruction, comment)))(input)
+    many0(alt((entitydecl, processing_instruction, comment))).parse(input)
 }
 
 // EntityDecl ::= GEDecl | PEDecl
@@ -219,7 +218,7 @@ fn intsubset(input: &str) -> IResult<&str, Vec<XMLNode<'_>>> {
 fn entitydecl(input: &str) -> IResult<&str, XMLNode<'_>> {
     // TODO: handle quotes properly
     map(
-        tuple((
+        (
             tag("<!ENTITY"),
             multispace1,
             qualname,
@@ -227,13 +226,13 @@ fn entitydecl(input: &str) -> IResult<&str, XMLNode<'_>> {
             entityvalue,
             multispace0,
             tag(">"),
-        )),
+        ),
         |(_, _, n, _, v, _, _)| XMLNode::Dtd(DtdDecl::GeneralEntity(n, v)),
-    )(input)
+    ).parse(input)
 }
 
 fn entityvalue(input: &str) -> IResult<&str, String> {
-    alt((entityvalue_single, entityvalue_double))(input)
+    alt((entityvalue_single, entityvalue_double)).parse(input)
 }
 // TODO: parameter entity references
 fn entityvalue_single(input: &str) -> IResult<&str, String> {
@@ -247,7 +246,7 @@ fn entityvalue_single(input: &str) -> IResult<&str, String> {
             char('\''),
         ),
         String::from,
-    )(input)
+    ).parse(input)
 }
 fn entityvalue_double(input: &str) -> IResult<&str, String> {
     map(
@@ -260,7 +259,7 @@ fn entityvalue_double(input: &str) -> IResult<&str, String> {
             char('"'),
         ),
         String::from,
-    )(input)
+    ).parse(input)
 }
 
 fn externalid(input: &str) -> IResult<&str, Vec<XMLNode<'_>>> {
@@ -268,7 +267,7 @@ fn externalid(input: &str) -> IResult<&str, Vec<XMLNode<'_>>> {
         vec![XMLNode::Text(Value::String(
             "external ID not yet implemented"
         ))]
-    })(input)
+    }).parse(input)
 }
 
 // Element ::= EmptyElemTag | STag content ETag
@@ -276,7 +275,7 @@ fn element(input: &str) -> IResult<&str, XMLNode<'_>> {
     map(alt((emptyelem, taggedelem)), |e| {
         // TODO: Check for namespace declarations, and resolve URIs in the node tree under 'e'
         e
-    })(input)
+    }).parse(input)
 }
 
 // STag ::= '<' Name (Attribute)* '>'
@@ -284,7 +283,7 @@ fn element(input: &str) -> IResult<&str, XMLNode<'_>> {
 // NB. Names must match
 fn taggedelem(input: &str) -> IResult<&str, XMLNode<'_>> {
     map(
-        tuple((
+        (
             tag("<"),
             qualname,
             attributes, //many0(attribute),
@@ -296,26 +295,26 @@ fn taggedelem(input: &str) -> IResult<&str, XMLNode<'_>> {
             qualname,
             multispace0,
             tag(">"),
-        )),
+        ),
         |(_, n, a, _, _, _, c, _, _e, _, _)| {
             // TODO: check that the start tag name and end tag name match (n == e)
             XMLNode::Element(n, a, c)
         },
-    )(input)
+    ).parse(input)
 }
 
 // EmptyElemTag ::= '<' Name (Attribute)* '/>'
 fn emptyelem(input: &str) -> IResult<&str, XMLNode<'_>> {
     map(
-        tuple((
+        (
             tag("<"),
             qualname,
             attributes, //many0(attribute),
             multispace0,
             tag("/>"),
-        )),
+        ),
         |(_, n, a, _, _)| XMLNode::Element(n, a, vec![]),
-    )(input)
+    ).parse(input)
 }
 
 fn attributes(input: &str) -> IResult<&str, Vec<XMLNode<'_>>> {
@@ -331,49 +330,49 @@ fn attributes(input: &str) -> IResult<&str, Vec<XMLNode<'_>>> {
             .collect();
 
         v.len() == uniqueattrs.len()
-    })(input)
+    }).parse(input)
 }
 
 // Attribute ::= Name '=' AttValue
 fn attribute(input: &str) -> IResult<&str, XMLNode<'_>> {
     map(
-        tuple((
+        (
             multispace1,
             qualname,
             multispace0,
             tag("="),
             multispace0,
             delimited_string,
-        )),
+        ),
         |(_, n, _, _, _, s)| XMLNode::Attribute(n, Value::String(s)),
-    )(input)
+    ).parse(input)
 }
 fn delimited_string(input: &str) -> IResult<&str, &str> {
-    alt((string_single, string_double))(input)
+    alt((string_single, string_double)).parse(input)
 }
 fn string_single(input: &str) -> IResult<&str, &str> {
     context(
         "string",
         preceded(char('\''), cut(terminated(parse_str, char('\'')))),
-    )(input)
+    ).parse(input)
 }
 fn string_double(input: &str) -> IResult<&str, &str> {
     context(
         "string",
         preceded(char('\"'), cut(terminated(parse_str, char('\"')))),
-    )(input)
+    ).parse(input)
 }
 
 fn parse_str<'a, E: ParseError<&'a str>>(i: &'a str) -> IResult<&'a str, &'a str, E> {
-    escaped(satisfy(|c| c.is_alphanumeric() || c.is_whitespace() || ['-', '.', ':', '/', '$', '{', '}', '*'].contains(&c)), '\\', one_of("\"n\\"))(i)
+    escaped(satisfy(|c| c.is_alphanumeric() || c.is_whitespace() || ['-', '.', ':', '/', '$', '{', '}', '*'].contains(&c)), '\\', one_of("\"n\\")).parse(i)
 }
 
 // content ::= CharData? ((element | Reference | CDSect | PI | Comment) CharData?)*
 fn content(input: &str) -> IResult<&str, Vec<XMLNode<'_>>> {
     map(
-        tuple((
+        (
             opt(chardata),
-            many0(tuple((
+            many0((
                 alt((
                     element,
                     reference,
@@ -382,8 +381,8 @@ fn content(input: &str) -> IResult<&str, Vec<XMLNode<'_>>> {
                     comment,
                 )),
                 opt(chardata),
-            ))),
-        )),
+            )),
+        ),
         |(m_c, v)| {
             let mut new: Vec<XMLNode> = Vec::new();
             if let Some(c) = m_c {
@@ -405,24 +404,24 @@ fn content(input: &str) -> IResult<&str, Vec<XMLNode<'_>>> {
             }
             new
         },
-    )(input)
+    ).parse(input)
 }
 
 // Reference ::= EntityRef | CharRef
 fn reference(input: &str) -> IResult<&str, XMLNode<'_>> {
-    alt((entityref, charref))(input)
+    alt((entityref, charref)).parse(input)
 }
 fn entityref(input: &str) -> IResult<&str, XMLNode<'_>> {
-    map(tuple((char('&'), qualname, char(';'))), |(_, n, _)| {
+    map((char('&'), qualname, char(';')), |(_, n, _)| {
         XMLNode::Reference(n)
-    })(input)
+    }).parse(input)
 }
 fn charref(input: &str) -> IResult<&str, XMLNode<'_>> {
-    alt((charref_octal, charref_hex))(input)
+    alt((charref_octal, charref_hex)).parse(input)
 }
 fn charref_octal(input: &str) -> IResult<&str, XMLNode<'_>> {
     map(
-        tuple((char('&'), char('#'), digit1, char(';'))),
+        (char('&'), char('#'), digit1, char(';')),
         |(_, _, n, _)| {
             let u = match u32::from_str_radix(n, 8) {
                 Ok(c) => c,
@@ -436,11 +435,11 @@ fn charref_octal(input: &str) -> IResult<&str, XMLNode<'_>> {
                 }
             }
         },
-    )(input)
+    ).parse(input)
 }
 fn charref_hex(input: &str) -> IResult<&str, XMLNode<'_>> {
     map(
-        tuple((char('&'), char('#'), char('x'), hex_digit1, char(';'))),
+        (char('&'), char('#'), char('x'), hex_digit1, char(';')),
         |(_, _, _, n, _)| {
             let u = match u32::from_str_radix(n, 16) {
                 Ok(c) => c,
@@ -454,7 +453,7 @@ fn charref_hex(input: &str) -> IResult<&str, XMLNode<'_>> {
                 }
             }
         },
-    )(input)
+    ).parse(input)
 }
 
 // PI ::= '<?' PITarget (char* - '?>') '?>'
@@ -462,11 +461,11 @@ fn processing_instruction(input: &str) -> IResult<&str, XMLNode<'_>> {
     map(
         delimited(
             tag("<?"),
-            tuple((multispace0, name, multispace0, take_until("?>"))),
+            (multispace0, name, multispace0, take_until("?>")),
             tag("?>"),
         ),
         |(_, n, _, v)| XMLNode::PI(String::from(n), Value::String(v)),
-    )(input)
+    ).parse(input)
 }
 
 // Comment ::= '<!--' (char* - '--') '-->'
@@ -474,7 +473,7 @@ fn comment(input: &str) -> IResult<&str, XMLNode<'_>> {
     map(
         delimited(tag("<!--"), take_until("--"), tag("-->")),
         |v: &str| XMLNode::Comment(Value::String(v)),
-    )(input)
+    ).parse(input)
 }
 
 // Misc ::= Comment | PI | S
@@ -482,19 +481,19 @@ fn misc(input: &str) -> IResult<&str, Vec<XMLNode<'_>>> {
     map(tag("not yet implemented"), |_| {
         //vec![Node::new(NodeType::Comment).set_value("not yet implemented".to_string())]
         vec![]
-    })(input)
+    }).parse(input)
 }
 
 // CharData ::= [^<&]* - (']]>')
 fn chardata(input: &str) -> IResult<&str, Vec<StringRepr<'_>>> {
-    many1(alt((chardata_cdata, chardata_escapes, chardata_literal)))(input)
+    many1(alt((chardata_cdata, chardata_escapes, chardata_literal))).parse(input)
 }
 
 fn chardata_cdata(input: &str) -> IResult<&str, StringRepr<'_>> {
     map(
         delimited(tag("<![CDATA["), take_until("]]>"), tag("]]>")),
         StringRepr::Str,
-    )(input)
+    ).parse(input)
 }
 
 fn chardata_escapes(input: &str) -> IResult<&str, StringRepr<'_>> {
@@ -505,7 +504,7 @@ fn chardata_escapes(input: &str) -> IResult<&str, StringRepr<'_>> {
         value("&".to_string(), tag("&amp;")),
         value("\"".to_string(), tag("&quot;")),
         value("\'".to_string(), tag("&apos;")),
-    )), StringRepr::String)(input)
+    )), StringRepr::String).parse(input)
 }
 
 fn chardata_unicode_codepoint(input: &str) -> IResult<&str, String> {
@@ -524,7 +523,7 @@ fn chardata_unicode_codepoint(input: &str) -> IResult<&str, String> {
             delimited(tag("&#"), parse_decimal, tag(";")),
         )),
         |value| Option::from(std::char::from_u32(value.unwrap()).unwrap().to_string()),
-    )(input)
+    ).parse(input)
 }
 
 fn chardata_literal(input: &str) -> IResult<&str, StringRepr<'_>> {
@@ -545,23 +544,23 @@ fn chardata_literal(input: &str) -> IResult<&str, StringRepr<'_>> {
             true
         }),
         StringRepr::Str,
-    )(input)
+    ).parse(input)
 }
 
 // QualifiedName
 fn qualname(input: &str) -> IResult<&str, QualifiedName> {
-    alt((prefixed_name, unprefixed_name))(input)
+    alt((prefixed_name, unprefixed_name)).parse(input)
 }
 fn unprefixed_name(input: &str) -> IResult<&str, QualifiedName> {
     map(ncname, |localpart| {
         QualifiedName::new(None, None, String::from(localpart))
-    })(input)
+    }).parse(input)
 }
 fn prefixed_name(input: &str) -> IResult<&str, QualifiedName> {
     map(
-        tuple((ncname, tag(":"), ncname)),
+        (ncname, tag(":"), ncname),
         |(prefix, _, localpart)| {
             QualifiedName::new(None, Some(String::from(prefix)), String::from(localpart))
         },
-    )(input)
+    ).parse(input)
 }

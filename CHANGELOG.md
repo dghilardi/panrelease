@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.2] 2026-12-01
+
+### Changed
+
+- Refresh Rust dependencies for the CLI and its file parsers.
+- Use the locked wasm-bindgen version when building the Node.js package.
+
 ## [0.20.1] 2026-11-25
 
 ### Fixed
