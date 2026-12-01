@@ -7,7 +7,7 @@ extern crate nom;
 use nom::{
     bytes::complete::{take_while, take_while1, take_while_m_n},
     combinator::recognize,
-    IResult,
+    IResult, Parser,
     sequence::pair,
 };
 
@@ -16,11 +16,11 @@ use nom::{
 // NameStartChar ::= ':' | [A-Z] | '_' | [a-z] | [#xC0-#xD6] | [#xD8-#xF6] | [#xF8-#x2FF] | [#x370-#x37D] | [#x37F-#x1FFF] | [#x200C-#x200D] | [#x2070-#x218F] | [#x2C00-#x2FEF] | [#x3001-#xD7FF] | [#xF900-#xFDCF] | [#xFDF0-#xFFFD] | [#x10000-#xEFFFF]
 // NameChar ::= NameStartChar | '-' | '.' | [0-9] | #xB7 | [#x0300-#x036F] | [#x203F-#x2040]
 pub fn ncname(input: &str) -> IResult<&str, &str> {
-    recognize(pair(ncnamestartchar, take_while(is_ncnamechar)))(input)
+    recognize(pair(ncnamestartchar, take_while(is_ncnamechar))).parse(input)
 }
 
 pub fn name(input: &str) -> IResult<&str, &str> {
-    recognize(pair(namestartchar, take_while1(is_namechar)))(input)
+    recognize(pair(namestartchar, take_while1(is_namechar))).parse(input)
 }
 
 fn is_namechar(ch: char) -> bool {
@@ -33,7 +33,7 @@ fn is_namechar(ch: char) -> bool {
 
 #[cfg(test)]
 fn ncnamechar(input: &str) -> IResult<&str, &str> {
-    take_while_m_n(1, 1, is_ncnamechar)(input)
+    take_while_m_n(1, 1, is_ncnamechar).parse(input)
 }
 
 fn is_ncnamechar(ch: char) -> bool {
@@ -72,7 +72,7 @@ fn is_ncnamechar(ch: char) -> bool {
 //  (input)
 //}
 fn namestartchar(input: &str) -> IResult<&str, &str> {
-    take_while_m_n(1, 1, is_namestartchar)(input)
+    take_while_m_n(1, 1, is_namestartchar).parse(input)
 }
 
 fn is_namestartchar(ch: char) -> bool {
@@ -104,7 +104,7 @@ fn is_namestartchar(ch: char) -> bool {
 //  (input)
 //}
 fn ncnamestartchar(input: &str) -> IResult<&str, &str> {
-    take_while_m_n(1, 1, is_ncnamestartchar)(input)
+    take_while_m_n(1, 1, is_ncnamestartchar).parse(input)
 }
 
 fn is_ncnamestartchar(ch: char) -> bool {

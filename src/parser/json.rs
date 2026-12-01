@@ -7,7 +7,7 @@ use nom::{
     character::complete::{char, one_of},
     combinator::{cut, map, opt, value},
     error::{context, ContextError, ErrorKind, ParseError},
-    IResult,
+    IResult, Parser,
     multi::separated_list0,
     number::complete::double,
     sequence::{delimited, preceded, separated_pair, terminated},
@@ -106,7 +106,7 @@ pub enum JsonValue<'a> {
 
 fn space<'a, E: ParseError<&'a str>>(i: &'a str) -> IResult<&'a str, &'a str, E> {
     let chars = " \t\r\n";
-    take_while(move |c| chars.contains(c))(i)
+    take_while(move |c| chars.contains(c)).parse(i)
 }
 
 fn parse_str<'a, E: ParseError<&'a str>>(i: &'a str) -> IResult<&'a str, &'a str, E> {
@@ -114,7 +114,7 @@ fn parse_str<'a, E: ParseError<&'a str>>(i: &'a str) -> IResult<&'a str, &'a str
         satisfy(|c| !c.is_control() && !['\\', '"'].contains(&c)),
         '\\',
         one_of("\"\\/bfnrtu"),
-    )(i)
+    ).parse(i)
 }
 
 fn boolean<'a, E: ParseError<&'a str>>(input: &'a str) -> IResult<&'a str, bool, E> {
@@ -122,23 +122,23 @@ fn boolean<'a, E: ParseError<&'a str>>(input: &'a str) -> IResult<&'a str, bool,
 
     let parse_false = value(false, tag("false"));
 
-    alt((parse_true, parse_false))(input)
+    alt((parse_true, parse_false)).parse(input)
 }
 
 fn null<'a, E: ParseError<&'a str>>(input: &'a str) -> IResult<&'a str, (), E> {
-    value((), tag("null"))(input)
+    value((), tag("null")).parse(input)
 }
 
 fn string<'a, E: ParseError<&'a str> + ContextError<&'a str>>(
     i: &'a str,
 ) -> IResult<&'a str, &'a str, E> {
-    let (rest, _) = context("string", char('\"'))(i)?;
+    let (rest, _) = context("string", char('\"')).parse(i)?;
     if rest.starts_with('"') {
         // empty string ""
         Ok((&rest[1..], &rest[..0]))
     } else {
-        let (rest2, content) = cut(parse_str)(rest)?;
-        let (rest3, _) = cut(char('\"'))(rest2)?;
+        let (rest2, content) = cut(parse_str).parse(rest)?;
+        let (rest3, _) = cut(char('\"')).parse(rest2)?;
         Ok((rest3, content))
     }
 }
@@ -155,7 +155,7 @@ fn array<'a, E: ParseError<&'a str> + ContextError<&'a str>>(
                 preceded(space, char(']')),
             )),
         ),
-    )(i)
+    ).parse(i)
 }
 
 fn key_value<'a, E: ParseError<&'a str> + ContextError<&'a str>>(
@@ -165,7 +165,7 @@ fn key_value<'a, E: ParseError<&'a str> + ContextError<&'a str>>(
         preceded(space, string),
         cut(preceded(space, char(':'))),
         json_value,
-    )(i)
+    ).parse(i)
 }
 
 fn hash<'a, E: ParseError<&'a str> + ContextError<&'a str>>(
@@ -188,7 +188,7 @@ fn hash<'a, E: ParseError<&'a str> + ContextError<&'a str>>(
                 preceded(space, char('}')),
             )),
         ),
-    )(i)
+    ).parse(i)
 }
 
 fn json_value<'a, E: ParseError<&'a str> + ContextError<&'a str>>(
@@ -204,7 +204,7 @@ fn json_value<'a, E: ParseError<&'a str> + ContextError<&'a str>>(
             map(boolean, JsonValue::Boolean),
             map(null, |_| JsonValue::Null),
         )),
-    )(i)
+    ).parse(i)
 }
 
 fn root<'a, E: ParseError<&'a str> + ContextError<&'a str>>(
@@ -218,7 +218,7 @@ fn root<'a, E: ParseError<&'a str> + ContextError<&'a str>>(
             map(null, |_| JsonValue::Null),
         )),
         opt(space),
-    )(i)
+    ).parse(i)
 }
 
 #[cfg(test)]

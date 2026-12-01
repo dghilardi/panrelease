@@ -57,3 +57,32 @@ impl ToString for XmlString {
         self.inner.clone()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn updates_the_maven_revision_property_without_reformatting_the_pom() {
+        let pom = r#"<?xml version="1.0"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <version>${revision}</version>
+  <properties>
+    <!-- Preserve the release configuration. -->
+    <revision>1.2.3</revision>
+  </properties>
+  <dependencies>
+    <dependency><version>1.2.3</version></dependency>
+  </dependencies>
+</project>"#;
+        let mut document = XmlString::new(pom);
+
+        assert_eq!(document.extract("project/version").unwrap(), Some("${revision}"));
+        document.replace("project/properties/revision", "1.2.4").unwrap();
+
+        assert_eq!(
+            document.to_string(),
+            pom.replacen("<revision>1.2.3</revision>", "<revision>1.2.4</revision>", 1)
+        );
+    }
+}

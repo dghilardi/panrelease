@@ -1,18 +1,25 @@
 #!/bin/bash -e
-WASMBINDGEN_VERSION=0.2.92
+WASMBINDGEN_VERSION=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/"/, "", $3); print $3; exit }' Cargo.lock)
+if [ -z "$WASMBINDGEN_VERSION" ]; then
+  echo "Could not read the wasm-bindgen version from Cargo.lock" >&2
+  exit 1
+fi
 OUT=./nodejs/pkg
 
 echo "Running cargo build"
-cargo build --lib --release --target wasm32-unknown-unknown --no-default-features --features console_error_panic_hook
+cargo build --locked --lib --release --target wasm32-unknown-unknown --no-default-features --features console_error_panic_hook
 
 if [ -d $OUT ]; then
   echo "Clearing output directory '$OUT'"
   rm -rf $OUT
 fi
 
-if ! [ -x "$(command -v wasm-bindgen)" ]; then
+WASMBINDGEN=wasm-bindgen
+if [ "$(wasm-bindgen --version 2>/dev/null || true)" != "wasm-bindgen $WASMBINDGEN_VERSION" ]; then
   echo "Installing wasm-bindgen-cli via cargo"
-  cargo install wasm-bindgen-cli --version $WASMBINDGEN_VERSION
+  TOOL_ROOT="./target/wasm-bindgen-cli/$WASMBINDGEN_VERSION"
+  cargo install wasm-bindgen-cli --locked --version "=$WASMBINDGEN_VERSION" --root "$TOOL_ROOT"
+  WASMBINDGEN="$TOOL_ROOT/bin/wasm-bindgen"
 fi
 
 echo "Generating wasm-bindings"
@@ -22,7 +29,7 @@ echo "Generating wasm-bindings"
 # automatically, no need to call `.free` in JS.
 #
 # [1]: https://rustwasm.github.io/docs/wasm-bindgen/reference/weak-references.html
-wasm-bindgen ./target/wasm32-unknown-unknown/release/panrelease.wasm \
+"$WASMBINDGEN" ./target/wasm32-unknown-unknown/release/panrelease.wasm \
   --out-dir $OUT \
   --target nodejs \
   --typescript \

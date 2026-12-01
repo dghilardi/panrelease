@@ -51,7 +51,7 @@ impl GitRepo {
             return Ok(None);
         }
         let head = self.repo.head()?;
-        Ok(head.shorthand().map(String::from))
+        Ok(head.shorthand().ok().map(String::from))
     }
 
     pub fn merge_base(&self, mainline: &str) -> anyhow::Result<String> {
@@ -93,7 +93,7 @@ impl GitRepo {
 
         Ok(self.repo.statuses(Some(&mut opts))?
             .iter()
-            .filter_map(|s| s.path().map(String::from))
+            .filter_map(|s| s.path().ok().map(String::from))
             .collect())
     }
 
@@ -156,7 +156,7 @@ impl GitRepo {
 
     pub(crate) fn stable_release_base(&self, revision: &str) -> anyhow::Result<Option<String>> {
         let mut tagged_commits = HashSet::new();
-        for tag in self.repo.tag_names(None)?.iter().flatten() {
+        for tag in self.repo.tag_names(None)?.iter().flatten().flatten() {
             // The libgit backend writes bare version tags.
             if super::stable_release_tag(tag, "{{version}}") || super::stable_release_tag(tag, &self.config.tag_template) {
                 let object = self.repo.revparse_single(&format!("refs/tags/{tag}"))?;
@@ -196,7 +196,7 @@ impl GitRepo {
         let mut blobs = Vec::new();
         let directory = self.repo.find_tree(entry.id())?;
         directory.walk(git2::TreeWalkMode::PreOrder, |prefix, entry| {
-            if let Some(name) = entry.name().filter(|_| regular_blob(entry)) {
+            if let Some(name) = entry.name().ok().filter(|_| regular_blob(entry)) {
                 blobs.push((format!("{path}/{prefix}{name}"), entry.id().to_string()));
             }
             git2::TreeWalkResult::Ok

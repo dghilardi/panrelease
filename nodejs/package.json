@@ -1,6 +1,6 @@
 {
   "name": "panrelease",
-  "version": "0.20.1",
+  "version": "0.20.2",
   "description": "Utility to release software",
   "keywords": [
     "cli",
