@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Detect the correct Git root when running panrelease in a linked worktree.
+
 ## [0.20.2] 2026-12-01
 
 ### Changed

@@ -1,8 +1,6 @@
 use crate::changelog::{BlameLine, CommitInfo};
 use crate::project::config::GitConfig;
 use crate::runner::CmdRunner;
-use crate::system::FileSystem;
-use anyhow::anyhow;
 use std::path::{Path, PathBuf};
 
 pub struct GitRepo {
@@ -11,26 +9,11 @@ pub struct GitRepo {
 }
 
 impl GitRepo {
-    pub fn open<F: FileSystem>(config: GitConfig, path: &Path) -> anyhow::Result<Self> {
+    pub fn open(config: GitConfig, root: &Path) -> anyhow::Result<Self> {
         Ok(Self {
             config,
-            path: Self::find_git_root::<F>(path)?.to_path_buf(),
+            path: root.to_path_buf(),
         })
-    }
-
-    pub fn find_git_root<F: FileSystem>(path: &Path) -> anyhow::Result<&Path> {
-        let mut current = path;
-        loop {
-            if F::is_a_dir(&current.join(".git")) {
-                break Ok(current);
-            } else {
-                current = current.parent().ok_or_else(|| anyhow!(
-                    "Could not find a git repository: no .git directory found \
-                     searching up from {:?}",
-                    path
-                ))?;
-            }
-        }
     }
 
     pub fn current_branch(&self) -> anyhow::Result<Option<String>> {
@@ -274,13 +257,14 @@ impl GitRepo {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::git::find_git_root;
     use crate::system::NativeSystem;
 
     #[test]
     fn find_git_root_not_found_mentions_start_path() {
         // /tmp/no_such_panrelease_repo is virtually guaranteed to have no .git above it
         let start = std::path::Path::new("/tmp/no_such_panrelease_repo_xyz");
-        let result = GitRepo::find_git_root::<NativeSystem>(start);
+        let result = find_git_root::<NativeSystem>(start);
         let err = result.unwrap_err();
         let msg = err.to_string();
         assert!(
@@ -295,10 +279,8 @@ mod tests {
 
     #[test]
     fn find_git_root_finds_panrelease_own_repo() {
-        // panrelease's own repo has a .git directory
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let result = GitRepo::find_git_root::<NativeSystem>(path);
-        assert!(result.is_ok(), "should find panrelease's own git root: {:?}", result);
+        assert_eq!(find_git_root::<NativeSystem>(path).unwrap(), path);
     }
 
     #[test]
@@ -307,7 +289,7 @@ mod tests {
         // depends on the repo state at test time.
         let config = crate::project::config::GitConfig::default();
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let repo = GitRepo::open::<NativeSystem>(config, path).unwrap();
+        let repo = GitRepo::open(config, path).unwrap();
         let result = repo.dirty_files();
         assert!(result.is_ok(), "dirty_files should not error: {:?}", result);
     }

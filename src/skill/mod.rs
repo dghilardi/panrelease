@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{bail, Context};
 
 use crate::args::{SkillAction, SkillArgs};
-use crate::git::GitRepo;
+use crate::git::find_git_root;
 use crate::system::FileSystem;
 
 /// The agent skill bundled with this panrelease version.
@@ -40,7 +40,7 @@ pub fn run<F: FileSystem + 'static>(path: Option<PathBuf>, args: SkillArgs) -> a
         SkillAction::Print => print!("{SKILL_MD}"),
         SkillAction::AgentsMd => {
             let cwd = path.map(Ok).unwrap_or_else(F::current_dir)?;
-            let root = GitRepo::find_git_root::<F>(&cwd).context("Could not find git repository root")?;
+            let root = find_git_root::<F>(&cwd).context("Could not find git repository root")?;
             report(&add_agent_instructions::<F>(root)?);
         }
     }

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use anyhow::{anyhow, bail, Context};
 use crate::args::InitArgs;
-use crate::git::GitRepo;
+use crate::git::find_git_root;
 use crate::project::config::PackageManager;
 use crate::skill;
 use crate::system::FileSystem;
@@ -58,7 +58,7 @@ struct InitConfig {
 
 pub fn run<F: FileSystem + 'static>(path: Option<PathBuf>, args: InitArgs) -> anyhow::Result<()> {
     let cwd = path.map(Ok).unwrap_or_else(F::current_dir)?;
-    let git_root = GitRepo::find_git_root::<F>(&cwd)
+    let git_root = find_git_root::<F>(&cwd)
         .context("Could not find git repository root")?
         .to_path_buf();
 

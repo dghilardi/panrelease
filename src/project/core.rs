@@ -4,7 +4,7 @@ use anyhow::{anyhow, Context};
 use chrono::Utc;
 use crate::args::RelArgs;
 use crate::changelog;
-use crate::git::GitRepo;
+use crate::git::{find_git_root, GitRepo};
 use crate::project::config::{PanProjectConfig, VcsConfig};
 use crate::project::design_docs;
 use crate::project::module::PanModule;
@@ -146,14 +146,14 @@ pub struct PanProject<F> {
 
 impl <F: FileSystem + 'static> PanProject<F> {
     pub fn load(path: &Path) -> anyhow::Result<Self> {
-        let project_root = GitRepo::find_git_root::<F>(path)
+        let project_root = find_git_root::<F>(path)
             .context("Error extracting project path from repo")?;
         let conf = PanProjectConfig::load(project_root)?;
 
         let git_conf = match conf.vcs() {
             VcsConfig::Git(git_conf) => git_conf,
         };
-        let repo = GitRepo::open::<F>(git_conf.clone(), path)?;
+        let repo = GitRepo::open(git_conf.clone(), project_root)?;
 
         Ok(Self {
             path: project_root.to_path_buf(),

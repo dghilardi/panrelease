@@ -1,10 +1,9 @@
 use std::collections::HashSet;
 use std::path::Path;
 use anyhow::anyhow;
-use git2::{BlameOptions, DescribeFormatOptions, DescribeOptions, Repository, RepositoryOpenFlags, Sort, StatusOptions};
+use git2::{BlameOptions, DescribeFormatOptions, DescribeOptions, Repository, Sort, StatusOptions};
 use crate::changelog::{BlameLine, CommitInfo};
 use crate::project::config::GitConfig;
-use crate::system::FileSystem;
 
 fn tree_entry<'a>(tree: &'a git2::Tree<'_>, path: &str) -> anyhow::Result<Option<git2::TreeEntry<'a>>> {
     match tree.get_path(Path::new(path)) {
@@ -24,26 +23,11 @@ pub struct GitRepo {
 }
 
 impl GitRepo {
-    pub fn open<F: FileSystem>(config: GitConfig, path: &Path) -> anyhow::Result<Self> {
+    pub fn open(config: GitConfig, root: &Path) -> anyhow::Result<Self> {
         Ok(Self {
             config,
-            repo: Repository::open_ext(path, RepositoryOpenFlags::empty(), [path])?
+            repo: Repository::open(root)?
         })
-    }
-
-    pub fn find_git_root<F: FileSystem>(path: &Path) -> anyhow::Result<&Path> {
-        let mut current = path;
-        loop {
-            if F::is_a_dir(&current.join(".git")) {
-                break Ok(current);
-            } else {
-                current = current.parent().ok_or_else(|| anyhow!(
-                    "Could not find a git repository: no .git directory found \
-                     searching up from {:?}",
-                    path
-                ))?;
-            }
-        }
     }
 
     pub fn current_branch(&self) -> anyhow::Result<Option<String>> {

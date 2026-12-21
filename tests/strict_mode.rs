@@ -233,6 +233,37 @@ fn strict_feature_minor_rejected() {
 }
 
 #[test]
+fn strict_feature_post_release_uses_linked_worktree() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    setup_strict_repo(dir);
+    let main_head = git_output(dir, &["rev-parse", "HEAD"]);
+    git(dir, &["worktree", "add", "-b", "feat/linked", "linked"]);
+    let worktree = dir.join("linked");
+    let src = worktree.join("src");
+
+    panrelease(&src, "post").expect("post-release from the linked worktree should succeed");
+
+    assert_eq!(git_output(dir, &["rev-parse", "HEAD"]), main_head);
+    let feature_head = git_output(dir, &["rev-parse", "refs/heads/feat/linked"]);
+    assert_ne!(feature_head, main_head);
+    assert_eq!(
+        git_output(dir, &["rev-parse", "refs/tags/0.1.0+linked.r1"]),
+        feature_head
+    );
+
+    for path in [&worktree, &src] {
+        let output = Command::new(env!("CARGO_BIN_EXE_panrelease"))
+            .current_dir(path)
+            .arg("show")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "0.1.0+linked.r1");
+    }
+}
+
+#[test]
 fn strict_feature_multiple_post_releases_increment() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();
