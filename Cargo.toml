@@ -29,7 +29,7 @@ update-informer = { version = "1.0.0", optional = true }
 
 git2 = { version = "0.21", optional = true }
 semver = "1.0.18"
-chrono = "0.4.31"
+jiff = { version = "1.0", default-features = false, features = ["std", "js"] }
 
 serde = { version = "1.0.149", features = ["derive"] }
 toml = "1.2"

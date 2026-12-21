@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{anyhow, Context};
-use chrono::Utc;
+use jiff::{tz::TimeZone, Timestamp};
 use crate::args::RelArgs;
 use crate::changelog;
 use crate::git::{find_git_root, GitRepo};
@@ -307,7 +307,8 @@ impl <F: FileSystem + 'static> PanProject<F> {
                 }
             }
 
-            let updated_changelog = changelog_content.replace(UNRELEASED_LINE, &format!("{UNRELEASED_LINE}\n\n## [{version}] {}", Utc::now().format("%Y-%m-%d")));
+            let date = Timestamp::now().to_zoned_datetime(TimeZone::UTC).date();
+            let updated_changelog = changelog_content.replace(UNRELEASED_LINE, &format!("{UNRELEASED_LINE}\n\n## [{version}] {date}"));
             F::write_string(&changelog_path, &updated_changelog)?;
         }
         Ok(())
