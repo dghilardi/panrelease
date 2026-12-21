@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Check Rust and GitHub Actions dependencies weekly with Dependabot.
 - Use Jiff for release dates in changelogs.
 
 ### Security
