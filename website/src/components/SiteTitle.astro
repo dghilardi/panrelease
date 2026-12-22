@@ -1,0 +1,11 @@
+---
+const base = import.meta.env.BASE_URL;
+---
+<a href={base} aria-label="Panrelease home">
+  <img src={base + 'brand/panrelease-light.svg'} width="170" height="29" class="dark:sl-hidden" alt="Panrelease" />
+  <img src={base + 'brand/panrelease-dark.svg'} width="170" height="29" class="light:sl-hidden" alt="Panrelease" />
+</a>
+<style>
+  a { display: flex; align-items: center; }
+  img { max-width: 100%; height: auto; }
+</style>

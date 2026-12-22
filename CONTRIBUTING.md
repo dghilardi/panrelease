@@ -76,7 +76,7 @@ If you'd like to add support for a new package manager:
 3. Add the new package manager to the enum in `src/package/mod.rs`
 4. Update the configuration parsing in `src/conf/loader.rs`
 5. Add tests for the new package manager
-6. Update documentation (README.md, docs/CONFIGURATION.md)
+6. Update documentation (README.md, website/src/content/docs/docs/configuration.md)
 
 ## Development Setup
 

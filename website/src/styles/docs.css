@@ -1,0 +1,20 @@
+@import './fonts.css';
+
+:root {
+  --sl-font: var(--font);
+  --sl-font-mono: var(--mono);
+  --sl-color-accent-low: #562715;
+  --sl-color-accent: #bb421b;
+  --sl-color-accent-high: #ffb59b;
+  --sl-color-black: #10172a;
+  --sl-color-bg-nav: #18213d;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #ffe4d8;
+  --sl-color-accent: #aa3514;
+  --sl-color-accent-high: #7e270e;
+  --sl-color-white: #18213d;
+  --sl-color-black: #fffefa;
+  --sl-color-bg-nav: #f7f6f0;
+}
+.sl-markdown-content :is(h2,h3), h1 { letter-spacing: -0.025em; }

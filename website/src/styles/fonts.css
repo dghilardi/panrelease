@@ -1,0 +1,7 @@
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/jetbrains-mono';
+
+:root {
+  --font: 'Figtree Variable', system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', monospace;
+}
