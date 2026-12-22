@@ -1,115 +1,67 @@
-# Panrelease (Node.js)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dghilardi/panrelease/main/website/public/brand/panrelease-dark.svg">
+    <img alt="Panrelease" width="330" src="https://raw.githubusercontent.com/dghilardi/panrelease/main/website/public/brand/panrelease-light.svg">
+  </picture>
+</p>
 
-[![npm version](https://img.shields.io/npm/v/panrelease.svg?style=flat-square)](https://www.npmjs.com/package/panrelease)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
+# Panrelease for Node.js
 
-**Panrelease** is a versatile release automation tool that manages version bumping, changelog updates, and Git operations. This package provides the Node.js implementation of Panrelease, powered by WebAssembly, allowing it to run seamlessly in any Node.js environment without requiring a Rust installation.
+**One version across your stack.** Release an npm package together with a Rust crate, a Java service or a custom version file. Panrelease updates the configured manifests, refreshes lockfiles, updates an existing changelog and creates a local Git commit and tag.
 
-## Features
+[Documentation](https://dghilardi.github.io/panrelease/docs/) · [CLI reference](https://dghilardi.github.io/panrelease/docs/cli/) · [GitHub](https://github.com/dghilardi/panrelease)
 
-- **Semantic Versioning** - Automatic major, minor, patch, and post-release version bumping.
-- **Node.js Native Support** - Direct support for `package.json` and lockfiles (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`).
-- **Changelog Automation** - Updates `CHANGELOG.md` following [Keep a Changelog](https://keepachangelog.com/) format.
-- **Git Integration** - Commits version changes, creates tags, and supports GPG signing.
-- **Monorepo Friendly** - Can manage multiple modules in a single project.
-- **WebAssembly Powered** - Fast and consistent execution across different platforms.
+## Install
 
-## Installation
+This package includes the Rust release engine compiled to WebAssembly. You need Node.js 18 or later, Git and the package managers your project uses. A Node.js-only project can run it without installing Rust.
 
-Install as a development dependency in your project:
+Install Panrelease as a development dependency at the repository root.
 
-### npm
-```bash
+```sh
 npm install --save-dev panrelease
-```
-
-### yarn
-```bash
-yarn add --dev panrelease
-```
-
-### pnpm
-```bash
-pnpm add --save-dev panrelease
-```
-
-## Quick Start
-
-### 1. Initialize Panrelease
-
-Run `panrelease init` in your repository root to auto-detect the package manager and generate `.panproject.toml`:
-
-```bash
 npx panrelease init
-# or interactively:
-npx panrelease init --interactive
+npx panrelease show
 ```
 
-Alternatively, create `.panproject.toml` manually:
+For Yarn or pnpm, use `yarn add --dev panrelease` or `pnpm add --save-dev panrelease` and run the local executable with `yarn panrelease` or `pnpm exec panrelease`.
 
-```toml
-[vcs]
-software = "Git"
+## Release a package
 
-[modules.root]
-path = "."
-packageManager = "Npm"
-main = true
+Review the generated `.panproject.toml`. Each npm module needs a lockfile in its directory. Panrelease checks for `package-lock.json`, `yarn.lock` and `pnpm-lock.yaml` in that order. The corresponding command must be on your path.
+
+For an npm project, commit the setup changes before releasing.
+
+```sh
+git add package.json package-lock.json .panproject.toml
+git commit -m "chore: configure Panrelease"
 ```
 
-### 2. Add a Script to package.json
+If you keep a `CHANGELOG.md`, commit your notes under `## [Unreleased]` first. The following command updates files, commits tracked changes and creates a tag locally.
+
+```sh
+npx panrelease release patch
+git show --stat HEAD
+git tag --points-at HEAD
+```
+
+Choose `minor`, `major` or a specific version instead of `patch` as needed. [Post releases](https://dghilardi.github.io/panrelease/docs/cli/#post-releases) use build metadata and are intended for internal builds.
+
+## Use a package script
 
 ```json
 {
   "scripts": {
-    "release": "panrelease"
+    "release": "panrelease release"
   }
 }
 ```
 
-### 3. Run a Release
+Run `npm run release -- minor` from a clean working tree. For a [monorepo](https://dghilardi.github.io/panrelease/docs/monorepos/), mark one module as the source of the version and list the others in the same configuration.
 
-Commit your configuration, manifest and lockfile first. Each npm module needs a local `package-lock.json`, `yarn.lock` or `pnpm-lock.yaml` and its matching package manager on `PATH`. Panrelease checks all configured modules before writing files.
+## Automation
 
-```bash
-# Release a new patch version (e.g., 1.0.0 -> 1.0.1)
-npm run release -- release patch
+Use `npx panrelease show --format docker-tag` to print a container tag. The CLI writes diagnostics to stderr and exits with `0` on success, `2` for invalid arguments and `1` for runtime errors.
 
-# Or run directly via npx
-npx panrelease release minor
-```
+Panrelease checks every module before writing files. If a command fails during execution, [inspect the changes before retrying](https://dghilardi.github.io/panrelease/docs/troubleshooting/). Push and publish separately when ready.
 
-## Commands
-
-```
-panrelease [--path <PATH>] <SUBCOMMAND>
-
-Subcommands:
-  init [--interactive]          Initialize .panproject.toml
-  release <LEVEL|VERSION>       Bump and release a new version
-  show [--format <FORMAT>]      Print the current project version
-```
-
-### Release Levels
-
-| Level | Description | Example |
-|-------|-------------|---------|
-| `patch` | Increment patch version | `1.0.0` -> `1.0.1` |
-| `minor` | Increment minor version | `1.0.0` -> `1.1.0` |
-| `major` | Increment major version | `1.0.0` -> `2.0.0` |
-| `post`  | Create post-release (build metadata) | `1.0.0` -> `1.0.0+dev.r1` |
-| `X.Y.Z` | Set explicit version | `1.0.0` -> `2.1.0` |
-
-> **Note:** The `post` bump type uses semver build metadata in a non-standard way. See the [main README](https://github.com/dghilardi/panrelease#readme) for a full explanation of the implications and intended use cases.
-
-## Exit status
-
-The CLI returns `0` on success (including help and version), `2` for invalid command-line arguments and `1` for release or configuration errors. Diagnostics go to stderr. Use `npx panrelease show` to capture the version on stdout.
-
-## Documentation
-
-For full configuration options, advanced features like **hooks**, **strict mode**, and **changelog from commits**, please refer to the [Main Repository Documentation](https://github.com/dghilardi/panrelease#readme).
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](https://github.com/dghilardi/panrelease/blob/main/LICENSE) file for details.
+[MIT license](https://github.com/dghilardi/panrelease/blob/main/LICENSE) · [Report an issue](https://github.com/dghilardi/panrelease/issues)

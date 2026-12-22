@@ -9,13 +9,13 @@ Panrelease updates package versions, lockfiles, and an existing changelog, then 
 
 Choose one distribution. Both provide the `panrelease` command and use Git and the package manager tools available in your environment.
 
-**Native CLI with Rust and Cargo**
+**Native CLI with Rust 1.87 or later and Cargo**
 
 ```bash
 cargo install panrelease --locked
 ```
 
-**Node.js CLI with npm**
+**Node.js CLI with Node.js 18 or later and npm**
 
 ```bash
 npm install --global panrelease

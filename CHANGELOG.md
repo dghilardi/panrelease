@@ -7,12 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- New Panrelease logo, interactive release example and searchable documentation for the CLI, configuration and release workflows.
+
 ### Fixed
 - Check all module updates, lockfiles, executables, Git identity, local tag availability and changelog readability before writing release files or running hooks.
 - Restore Node.js help, version output, interactive prompts, agent skill output and nonzero exit codes on errors.
 - Run Node.js Git commands and hooks in the correct directory and preserve literal arguments, including paths with spaces.
 
 ### Changed
+- Align Cargo and npm package descriptions and links. Declare Rust 1.87 and Node.js 18 as the minimum supported versions for their respective distributions.
 - Check Rust and GitHub Actions dependencies weekly with Dependabot.
 - Use Jiff for release dates in changelogs.
 
