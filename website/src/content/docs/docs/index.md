@@ -5,6 +5,10 @@ description: Install Panrelease and create your first local release commit and t
 
 Panrelease updates package versions, lockfiles, and an existing changelog, then creates a local Git commit and tag. Run it in a Git repository that already has a commit and a supported package manifest.
 
+:::note[Using panrelease@0.20.3 from npm?]
+The published Node.js package `panrelease@0.20.3` has known issues with help, version output and exit codes. Use the native CLI for automation with that release. The fixes described here are on `main` and will ship in the next release.
+:::
+
 ## Install Panrelease
 
 Choose one distribution. Both provide the `panrelease` command and use Git and the package manager tools available in your environment.
