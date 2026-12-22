@@ -1,17 +1,25 @@
 {
   "name": "panrelease",
   "version": "0.20.3",
-  "description": "Utility to release software",
+  "description": "Release Cargo, npm, Maven, Gradle and custom manifests together with one version, changelog and Git tag",
   "keywords": [
-    "cli",
-    "tool",
+    "release",
+    "semver",
+    "changelog",
+    "monorepo",
     "git",
-    "release"
+    "cli",
+    "versioning",
+    "cargo",
+    "npm",
+    "maven",
+    "gradle"
   ],
-  "homepage": "https://github.com/dghilardi/panrelease",
+  "homepage": "https://dghilardi.github.io/panrelease/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dghilardi/panrelease.git"
+    "url": "git+https://github.com/dghilardi/panrelease.git",
+    "directory": "nodejs"
   },
   "author": "Davide Ghilardi <dghila@d71.dev>",
   "publishConfig": {
@@ -28,5 +36,12 @@
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs"
-  }
+  },
+  "bugs": {
+    "url": "https://github.com/dghilardi/panrelease/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "types": "pkg/panrelease.d.ts"
 }

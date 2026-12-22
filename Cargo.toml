@@ -2,13 +2,17 @@
 name = "panrelease"
 version = "0.20.3"
 edition = "2021"
+rust-version = "1.87"
 authors = ["Davide Ghilardi <dghila@d71.dev>"]
-description = "Utility to release software"
-keywords = ["cli", "tool", "git", "release"]
+description = "Release Cargo, npm, Maven, Gradle and custom manifests together with one version, changelog and Git tag"
+keywords = ["release", "semver", "changelog", "monorepo", "git"]
+categories = ["command-line-utilities", "development-tools"]
+homepage = "https://dghilardi.github.io/panrelease/"
+documentation = "https://dghilardi.github.io/panrelease/docs/"
 repository = "https://github.com/dghilardi/panrelease"
 license = "MIT"
 readme = "README.md"
-
+exclude = ["/website/"]
 
 [lib]
 crate-type = ["cdylib", "rlib"]
