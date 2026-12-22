@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Panrelease">
+<path fill="#f45329" fill-rule="evenodd" d="M4 5H42L60 23L42 41H25V27H4ZM40 16.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 1 0 0-12.5Z"/>
+<style>@media (prefers-color-scheme: dark) { path:last-child{fill:#f7f6f0} }</style>
+<path fill="#18213d" d="M4 32H20V50L4 61Z"/>
+</svg>
