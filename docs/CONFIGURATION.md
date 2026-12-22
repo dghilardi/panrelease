@@ -192,7 +192,7 @@ released designs once with their verified first release version.
 
 ## Hooks
 
-Hooks allow you to run commands after a release. They are defined per module under `[modules.<name>.hooks.after_rel]`.
+Hooks run commands after each module’s version update. They are defined per module under `[modules.<name>.hooks.after_rel]`.
 
 ### Structure
 
@@ -205,6 +205,8 @@ Each hook is a named entry with a command specified as an array of strings (the 
 
 ### Execution
 
+- Panrelease checks all hook commands before writing any manifest. Executables must be available on `PATH` or at the specified path relative to the module.
+- Arguments are passed literally, including spaces and shell metacharacters.
 - Hooks run **after** the version has been updated in the manifest file
 - Hooks run **before** the Git commit
 - Hooks execute in alphabetical order by name
@@ -257,7 +259,7 @@ Reads and writes version in `package.json`. Automatically detects and updates th
 | `yarn.lock` | yarn |
 | `pnpm-lock.yaml` | pnpm |
 
-The lockfile is updated by running the corresponding package manager's install command.
+Each npm module requires a lockfile in its own directory. Panrelease chooses the first file in the table that exists, checks that the corresponding command is available, then runs the install command during the release.
 
 ### Maven
 

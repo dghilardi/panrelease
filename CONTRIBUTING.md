@@ -21,9 +21,9 @@ This project and everyone participating in it is governed by our [Code of Conduc
 
 ### Prerequisites
 
-- **Rust** (stable, 1.70+): Install via [rustup](https://rustup.rs/)
+- **Rust** (stable): Install via [rustup](https://rustup.rs/)
 - **Git**: For version control
-- **wasm-pack** (optional): For building the WebAssembly module
+- **Node.js 24 and npm** for testing the packaged CLI
 
 ### Fork and Clone
 
@@ -99,12 +99,12 @@ RUST_LOG=debug cargo run -- patch
 ### Building WebAssembly Module
 
 ```bash
-# Install wasm-pack if not already installed
-cargo install wasm-pack
-
-# Build WASM module
+rustup target add wasm32-unknown-unknown
 ./build.sh
+(cd nodejs && npm test)
 ```
+
+The build script installs the matching `wasm-bindgen-cli` locally under `target/` if needed. Rebuild after Rust or runtime changes. The tests pack the npm tarball, install it offline in a temporary project and run the installed CLI against isolated Git repositories.
 
 ### Project Structure
 

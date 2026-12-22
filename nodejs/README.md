@@ -69,6 +69,8 @@ main = true
 
 ### 3. Run a Release
 
+Commit your configuration, manifest and lockfile first. Each npm module needs a local `package-lock.json`, `yarn.lock` or `pnpm-lock.yaml` and its matching package manager on `PATH`. Panrelease checks all configured modules before writing files.
+
 ```bash
 # Release a new patch version (e.g., 1.0.0 -> 1.0.1)
 npm run release -- release patch
@@ -99,6 +101,10 @@ Subcommands:
 | `X.Y.Z` | Set explicit version | `1.0.0` -> `2.1.0` |
 
 > **Note:** The `post` bump type uses semver build metadata in a non-standard way. See the [main README](https://github.com/dghilardi/panrelease#readme) for a full explanation of the implications and intended use cases.
+
+## Exit status
+
+The CLI returns `0` on success (including help and version), `2` for invalid command-line arguments and `1` for release or configuration errors. Diagnostics go to stderr. Use `npx panrelease show` to capture the version on stdout.
 
 ## Documentation
 

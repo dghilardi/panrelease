@@ -341,11 +341,11 @@ path = "packages/server"
 packageManager = "Maven"
 ```
 
-All modules are updated simultaneously during a release.
+All modules receive the same version. Panrelease prepares every manifest in memory before writing any changes.
 
 ## Hooks
 
-Execute custom commands after releases using hooks:
+Run commands in a module directory after its manifest and lockfile updates and before the release commit.
 
 ```toml
 [modules.myapp]
@@ -356,10 +356,9 @@ main = true
 [modules.myapp.hooks.after_rel]
 build = ["cargo", "build", "--release"]
 test = ["cargo", "test"]
-publish = ["cargo", "publish"]
 ```
 
-Hooks are executed in the order they are defined.
+Hooks run in alphabetical order by name. Each executable must already be available when the release starts. Panrelease passes each argument literally. Use an explicit shell command if you need shell expansion.
 
 ## Changelog from Commits
 
@@ -528,13 +527,11 @@ If any check fails, Panrelease prints a descriptive error message with a suggest
 
 ### Automatic Operations
 
-During a release, Panrelease automatically:
-1. Verifies the staging area is clean
-2. Updates version in package manifests
-3. Updates CHANGELOG.md
-4. Executes post-release hooks
-5. Commits all changes with the version as the commit message
-6. Creates a Git tag based on `tag_template`
+Before writing files, Panrelease checks tracked changes, prepares each module’s version update, and checks for required lockfiles, commands, Git identity, tag conflicts and a readable changelog. If a check fails, no release hook runs and no manifest, commit or tag changes.
+
+After all checks pass, Panrelease writes each module’s manifest and runs its package manager and configured hooks. It then updates the existing `CHANGELOG.md`, commits tracked changes and creates a local Git tag using `tag_template`.
+
+A package manager, hook, signing operation or file write can still fail during execution. Inspect `git status` and `git diff` before retrying. Panrelease does not roll back changes automatically.
 
 ### GPG Signing
 
@@ -594,10 +591,10 @@ This inserts a short "Versioning" section between `<!-- panrelease:start -->` an
 ## Requirements
 
 - **Git** - Required for version control operations
-- **Rust 1.70+** (for building from source)
-- Package manager CLI (optional):
+- **Rust stable** (for building from source)
+- Package manager commands depend on the configured modules.
   - `cargo` for Rust projects
-  - `npm`/`yarn`/`pnpm` for Node.js projects
+  - `npm`/`yarn`/`pnpm` for Node.js projects, matching the lockfile in each module directory
   - `mvn` for Maven projects (optional, only for hooks)
   - `gradle` for Gradle projects (optional, only for hooks)
 

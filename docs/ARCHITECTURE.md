@@ -124,6 +124,7 @@ The central abstraction for package manager support:
 pub trait PanPackage {
     fn extract_version(&self) -> anyhow::Result<semver::Version>;
     fn set_version(&mut self, version: &semver::Version) -> anyhow::Result<()>;
+    fn preflight(&self) -> anyhow::Result<()> { Ok(()) }
     fn persist(&self) -> anyhow::Result<()>;
     fn hook_after_rel(&self) -> anyhow::Result<()>;
 }
@@ -174,18 +175,19 @@ The release process follows these steps:
    └── Open Git repository
 
 2. PanProject::release()
-   ├── Verify staging area is clean
+   ├── Verify tracked files and index are clean
    ├── Extract current version from main module
    ├── Calculate new version (based on bump level)
+   ├── Prepare all manifests in memory and validate commands and lockfiles
+   ├── Check Git identity, tag availability and changelog readability
    ├── For each module:
-   │   ├── Set new version in package manifest
    │   ├── Persist changes to disk
    │   └── Execute after_rel hooks
    ├── Update CHANGELOG.md
    │   ├── Ensure [Unreleased] section exists
    │   └── Add new version section with date
    └── Git operations
-       ├── Stage all changed files
+       ├── Stage tracked changes
        ├── Commit with version as message
        └── Create tag (using tag_template)
 ```
@@ -207,7 +209,7 @@ Panrelease compiles to two targets:
 - Distributed as npm package
 - Build process: `cargo build --target wasm32-unknown-unknown` + `wasm-bindgen`
 
-The `FileSystem` trait is the key enabler - all I/O goes through this abstraction, allowing seamless switching between native and WASM implementations.
+`FileSystem` handles manifest and configuration files. `CmdRunner` runs commands with a working directory and separate arguments. The Node.js CLI uses `src/cli_io.rs` for standard streams and returns its exit status to the JavaScript launcher.
 
 ## Data Flow
 
@@ -230,8 +232,13 @@ User CLI Input
   BumpLevel::apply(current) ──► new: semver::Version
      │
      ▼
+  PanModule::prepare(new) for every module
+     │
+     ▼
+  Validate Git and changelog
+     │
+     ▼
   For each module:
-     PanModule::set_version(new) ──► Updates in-memory manifest
      PanModule::persist()        ──► Writes manifest to disk
      PanModule::hook_after_rel() ──► Runs post-release commands
      │
@@ -239,7 +246,7 @@ User CLI Input
   update_changelog(new) ──► Modifies CHANGELOG.md
      │
      ▼
-  GitRepo::update_and_commit(new) ──► git add + commit + tag
+  GitRepo::update_and_commit(new, tag) ──► git add + commit + tag
 ```
 
 ## Adding New Features
