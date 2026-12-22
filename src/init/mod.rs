@@ -1,3 +1,4 @@
+use crate::cli_io;
 use std::path::PathBuf;
 use anyhow::{anyhow, bail, Context};
 use crate::args::InitArgs;
@@ -108,11 +109,11 @@ pub fn run<F: FileSystem + 'static>(path: Option<PathBuf>, args: InitArgs) -> an
     F::write_string(&config_path, &toml_content)
         .with_context(|| format!("Failed to write {}", config_path.display()))?;
 
-    println!("Created {}", config_path.display());
+    cli_io::stdout(&format!("Created {}\n", config_path.display()));
 
     if agent_instructions {
         skill::report(&skill::add_agent_instructions::<F>(&git_root)?);
-        println!("Install the panrelease agent skill with: {}", skill::INSTALL_HINT);
+        cli_io::stdout(&format!("Install the panrelease agent skill with: {}\n", skill::INSTALL_HINT));
     }
     Ok(())
 }
@@ -133,28 +134,19 @@ fn detect_modules<F: FileSystem>(root: &std::path::Path) -> anyhow::Result<Vec<D
 
 // ── interactive prompts ───────────────────────────────────────────────────────
 
-#[cfg(not(target_arch = "wasm32"))]
 fn prompt(question: &str, default: &str) -> anyhow::Result<String> {
-    use std::io::{self, Write};
     if default.is_empty() {
-        print!("{question}: ");
+        cli_io::stdout(&format!("{question}: "));
     } else {
-        print!("{question} [{default}]: ");
+        cli_io::stdout(&format!("{question} [{default}]: "));
     }
-    io::stdout().flush()?;
-    let mut buf = String::new();
-    io::stdin().read_line(&mut buf)?;
-    let trimmed = buf.trim().to_string();
+    let line = cli_io::read_line()?;
+    let trimmed = line.trim();
     Ok(if trimmed.is_empty() {
         default.to_string()
     } else {
-        trimmed
+        trimmed.to_string()
     })
-}
-
-#[cfg(target_arch = "wasm32")]
-fn prompt(_question: &str, default: &str) -> anyhow::Result<String> {
-    Ok(default.to_string())
 }
 
 fn prompt_bool(question: &str, default: bool) -> anyhow::Result<bool> {

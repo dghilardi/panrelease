@@ -1,4 +1,5 @@
 mod wasm_utils;
+mod cli_io;
 pub mod system;
 pub mod engine;
 mod project;
@@ -26,17 +27,27 @@ pub struct ReifyRunArgs {
 }
 
 #[wasm_bindgen]
-pub fn run(js_args: js_sys::Array) {
+pub fn run(js_args: js_sys::Array) -> i32 {
     set_panic_hook();
 
     let args: Vec<String> = js_args.iter()
         .filter_map(|el| el.as_string())
         .collect();
 
-    let result = engine::run::<_, _, NodeJsSystem>(args)
-        .context("Error running panrelease");
-
-    if let Err(e) = result {
-        wasm_utils::log(&format!("Error happened: {:?}", e));
+    match engine::run::<_, _, NodeJsSystem>(args).context("Error running panrelease") {
+        Ok(()) => 0,
+        Err(error) => {
+            if let Some(error) = error.downcast_ref::<clap::Error>() {
+                let message = error.to_string();
+                if error.use_stderr() {
+                    cli_io::stderr(&message);
+                } else {
+                    cli_io::stdout(&message);
+                }
+                return error.exit_code();
+            }
+            cli_io::stderr(&format!("{error:?}\n"));
+            1
+        }
     }
 }

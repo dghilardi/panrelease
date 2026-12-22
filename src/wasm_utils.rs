@@ -32,25 +32,28 @@ extern "C" {
 #[wasm_bindgen(module = "fs")]
 extern "C" {
     #[wasm_bindgen(js_name = readFileSync, catch)]
-    pub fn read_file(path: &str, encoding: &str) -> Result<String, JsValue>;
+    pub fn read_file(path: &str) -> Result<Vec<u8>, JsValue>;
 
     #[wasm_bindgen(js_name = writeFileSync, catch)]
     pub fn write_file(path: &str, content: &str) -> Result<(), JsValue>;
-
-    #[wasm_bindgen(js_name = lstatSync, catch)]
-    pub fn lstat(path: &str) -> Result<JsValue, JsValue>;
-
-    #[wasm_bindgen(js_name = existsSync, catch)]
-    pub fn exists(path: &str) -> Result<bool, JsValue>;
 }
 
-#[wasm_bindgen(module = "child_process")]
+#[wasm_bindgen(module = "/src/system/runtime.js")]
 extern "C" {
-    #[wasm_bindgen(js_name = execSync, catch)]
-    pub fn exec(command: String, opts: JsValue) -> Result<Vec<u8>, JsValue>;
+    #[wasm_bindgen(js_name = resolvePath, catch)]
+    pub fn resolve_path(path: &str) -> Result<String, JsValue>;
 
-    #[wasm_bindgen(js_name = execFileSync, catch)]
-    pub fn exec_file(program: &str, args: js_sys::Array, opts: JsValue) -> Result<Vec<u8>, JsValue>;
+    #[wasm_bindgen(js_name = isFile, catch)]
+    pub fn is_file(path: &str) -> Result<bool, JsValue>;
+
+    #[wasm_bindgen(js_name = isDirectory, catch)]
+    pub fn is_directory(path: &str) -> Result<bool, JsValue>;
+
+    #[wasm_bindgen(js_name = runCommand, catch)]
+    pub fn run_command(program: &str, args: js_sys::Array, cwd: &str) -> Result<(), JsValue>;
+
+    #[wasm_bindgen(js_name = commandOutput, catch)]
+    pub fn command_output(program: &str, args: js_sys::Array, cwd: &str) -> Result<Vec<u8>, JsValue>;
 }
 
 pub mod process {
@@ -60,17 +63,7 @@ pub mod process {
     #[wasm_bindgen(module = process)]
     extern "C" {
 
-        #[wasm_bindgen(js_name = arch)]
-        pub static ARCH: String;
-
-        #[wasm_bindgen(js_name = env)]
+        #[wasm_bindgen(js_name = env, thread_local_v2)]
         pub static ENV: JsValue;
-
-        pub fn hrtime() -> js_sys::Array;
-
-        pub fn cwd() -> String;
-
-        #[wasm_bindgen(js_name = platform)]
-        pub static PLATFORM: String;
     }
 }

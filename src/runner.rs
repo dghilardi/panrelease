@@ -11,9 +11,7 @@ use std::path::PathBuf;
 #[cfg(target_arch = "wasm32")]
 use anyhow::anyhow;
 #[cfg(target_arch = "wasm32")]
-use serde_json::json;
-#[cfg(target_arch = "wasm32")]
-use crate::wasm_utils::exec;
+use crate::wasm_utils;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub struct CmdRunner {
@@ -118,24 +116,18 @@ impl CmdRunner {
         })
     }
 
+    fn js_args(&self) -> js_sys::Array {
+        self.args.iter().map(|arg| wasm_bindgen::JsValue::from_str(arg)).collect()
+    }
+
     pub fn run(&mut self) -> Result<()> {
-        let opts = serde_wasm_bindgen::to_value(&json!({ "cwd": &self.dir }))
-            .map_err(|e| anyhow!("Error serializing command options: {e:?}"))?;
-        let command = format!("{} {}", self.program, self.args.join(" "));
-        let out = exec(command.clone(), opts)
-            .map_err(|e| anyhow!("Error executing command `{command}`: {e:?}"))
-            .and_then(|res| Ok(String::from_utf8(res)?))?;
-        crate::wasm_utils::log(&out);
-        Ok(())
+        wasm_utils::run_command(&self.program, self.js_args(), &self.dir.to_string_lossy())
+            .map_err(|e| anyhow!("Error executing command `{}`: {e:?}", self.program))
     }
 
     pub fn output(&mut self) -> Result<Vec<u8>> {
-        let opts = serde_wasm_bindgen::to_value(&json!({ "cwd": &self.dir }))
-            .map_err(|e| anyhow!("Error serializing command options: {e:?}"))?;
-        let args = self.args.iter().map(|arg| wasm_bindgen::JsValue::from_str(arg)).collect();
-        let out = crate::wasm_utils::exec_file(&self.program, args, opts)
-            .map_err(|e| anyhow!("Error executing command `{}`: {e:?}", self.program))?;
-        Ok(out)
+        wasm_utils::command_output(&self.program, self.js_args(), &self.dir.to_string_lossy())
+            .map_err(|e| anyhow!("Error executing command `{}`: {e:?}", self.program))
     }
 }
 

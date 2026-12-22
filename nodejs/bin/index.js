@@ -1,4 +1,4 @@
 #! /usr/bin/env node
 
 const panrelease = require('../pkg/panrelease.js');
-panrelease.run(process.argv.slice(1));
+process.exitCode = panrelease.run(['panrelease', ...process.argv.slice(2)]);

@@ -84,7 +84,7 @@ impl<F: FileSystem + 'static> PanModule<F> {
             let [command, args @ ..] = full_command.as_slice() else {
                 bail!("error reading '{name}' after_rel hook");
             };
-            println!("running after_rel hook {name}");
+            crate::cli_io::stdout(&format!("running after_rel hook {name}\n"));
             let mut runner = CmdRunner::build(command, args, &self.conf.path)?;
             runner.run()?;
         }

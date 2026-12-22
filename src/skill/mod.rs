@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{bail, Context};
 
 use crate::args::{SkillAction, SkillArgs};
+use crate::cli_io;
 use crate::git::find_git_root;
 use crate::system::FileSystem;
 
@@ -37,7 +38,7 @@ pub enum WriteOutcome {
 
 pub fn run<F: FileSystem + 'static>(path: Option<PathBuf>, args: SkillArgs) -> anyhow::Result<()> {
     match args.action {
-        SkillAction::Print => print!("{SKILL_MD}"),
+        SkillAction::Print => cli_io::stdout(SKILL_MD),
         SkillAction::AgentsMd => {
             let cwd = path.map(Ok).unwrap_or_else(F::current_dir)?;
             let root = find_git_root::<F>(&cwd).context("Could not find git repository root")?;
@@ -54,7 +55,7 @@ pub fn report(results: &[(PathBuf, WriteOutcome)]) {
             WriteOutcome::Updated => "Updated",
             WriteOutcome::UpToDate => "Up to date",
         };
-        println!("{label}: {}", file.display());
+        cli_io::stdout(&format!("{label}: {}\n", file.display()));
     }
 }
 

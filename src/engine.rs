@@ -1,8 +1,11 @@
 use std::ffi::OsString;
-use std::path::{Component, PathBuf};
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::Component;
+use std::path::PathBuf;
 use anyhow::Context;
 use clap::Parser;
 use crate::args::{Commands, PanReleaseArgs};
+use crate::cli_io;
 use crate::conf::loader::ConfigLoader;
 use crate::init;
 use crate::skill;
@@ -16,7 +19,10 @@ pub fn run<I, T, S>(args: I) -> anyhow::Result<()>
 {
     let opts = match PanReleaseArgs::try_parse_from(args) {
         Ok(opts) => opts,
+        #[cfg(not(target_arch = "wasm32"))]
         Err(err) => err.exit(),
+        #[cfg(target_arch = "wasm32")]
+        Err(err) => return Err(err.into()),
     };
     let path = opts.path.map(absolute_path::<S>).transpose()?;
 
@@ -33,7 +39,7 @@ pub fn run<I, T, S>(args: I) -> anyhow::Result<()>
             let project = ConfigLoader::parse_config::<S>(path)
                 .context("Error parsing configuration file")?;
             let version = project.current_version()?;
-            println!("{}", show_args.render_version(&version));
+            cli_io::stdout(&format!("{}\n", show_args.render_version(&version)));
         }
         Commands::Skill(skill_args) => {
             skill::run::<S>(path, skill_args).context("Error handling agent skill")?;
@@ -44,6 +50,7 @@ pub fn run<I, T, S>(args: I) -> anyhow::Result<()>
 
 /// Resolve `--path` against the current directory and drop `.`/`..` segments,
 /// so the Git root lookup walks real parent directories.
+#[cfg(not(target_arch = "wasm32"))]
 fn absolute_path<S: FileSystem>(path: PathBuf) -> anyhow::Result<PathBuf> {
     let path = if path.is_absolute() { path } else { S::current_dir()?.join(path) };
     let mut normalized = PathBuf::new();
@@ -59,7 +66,14 @@ fn absolute_path<S: FileSystem>(path: PathBuf) -> anyhow::Result<PathBuf> {
     Ok(normalized)
 }
 
-#[cfg(test)]
+#[cfg(target_arch = "wasm32")]
+fn absolute_path<S: FileSystem>(path: PathBuf) -> anyhow::Result<PathBuf> {
+    crate::wasm_utils::resolve_path(&path.to_string_lossy())
+        .map(PathBuf::from)
+        .map_err(|error| anyhow::anyhow!("Could not resolve path: {error:?}"))
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
     use crate::system::NativeSystem;
