@@ -3,6 +3,10 @@ title: Troubleshooting
 description: Diagnose Panrelease setup errors, preflight failures, and interrupted releases.
 ---
 
+## The npm CLI prints nothing or returns the wrong exit code
+
+The npm package `panrelease@0.20.3` can suppress help and version output or report success after an error. Upgrade to `0.20.4` or later. Run `npm ls panrelease` for a project installation or `npm ls --global panrelease` for a global installation to check which version you have.
+
 ## The project or version could not be found
 
 Check that the current directory is inside the intended Git repository. To target another checkout or get more logging, run the following.
