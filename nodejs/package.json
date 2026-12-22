@@ -22,5 +22,11 @@
   "bin": {
     "panrelease": "bin/index.js"
   },
-  "scripts": {}
+  "files": [
+    "bin",
+    "pkg"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
 }
