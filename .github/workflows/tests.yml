@@ -18,7 +18,7 @@ jobs:
     env:
       RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Install Rust
       run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
     - name: Run tests
@@ -29,18 +29,18 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Install wasm32 target
       run: rustup target add wasm32-unknown-unknown
     - name: Build WASM32
       run: ./build.sh
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: "18"
     - name: Test the packed CLI on Node.js 18
       working-directory: ./nodejs
       run: npm test
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: "24"
     - name: Test the packed CLI on Node.js 24
