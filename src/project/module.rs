@@ -1,7 +1,7 @@
 use std::marker::PhantomData;
 use std::path::PathBuf;
 
-use anyhow::bail;
+use anyhow::{bail, Context};
 
 use crate::package::cargo::CargoPackage;
 use crate::package::generic::GenericPackage;
@@ -14,7 +14,7 @@ use crate::runner::CmdRunner;
 use crate::system::FileSystem;
 
 pub struct PanModule<F> {
-    _name: String,
+    name: String,
     conf: ProjectModule,
     package: Box<dyn PanPackage>,
     filesystem: PhantomData<F>,
@@ -23,7 +23,7 @@ pub struct PanModule<F> {
 impl<F: FileSystem + 'static> PanModule<F> {
     pub fn new(name: String, conf: ProjectModule) -> anyhow::Result<Self> {
         Ok(Self {
-            _name: name,
+            name,
             package: Self::extract_package(&conf)?,
             conf,
             filesystem: PhantomData,
@@ -42,7 +42,7 @@ impl<F: FileSystem + 'static> PanModule<F> {
         };
 
         Ok(Some(Self {
-            _name: String::from("<detected>"),
+            name: String::from("<detected>"),
             package: Self::extract_package(&conf)?,
             conf,
             filesystem: PhantomData,
@@ -70,8 +70,29 @@ impl<F: FileSystem + 'static> PanModule<F> {
         self.package.extract_version()
     }
 
-    pub fn set_version(&mut self, version: &semver::Version) -> anyhow::Result<()> {
-        self.package.set_version(version)
+    pub fn prepare(&mut self, version: &semver::Version) -> anyhow::Result<()> {
+        self.preflight(version)
+            .with_context(|| format!("Cannot prepare module '{}' at {:?}", self.name, self.conf.path))
+    }
+
+    fn preflight(&mut self, version: &semver::Version) -> anyhow::Result<()> {
+        self.package.preflight()?;
+        self.package.set_version(version)?;
+        // Secondary manifests can start with project-specific versions.
+        // Verify the prepared value, including codecs that may silently skip a field.
+        anyhow::ensure!(self.package.extract_version()? == *version, "Could not set version to {version}");
+        for (name, full_command) in &self.conf.hooks.after_rel {
+            self.hook_runner(name, full_command)?.validate()
+                .with_context(|| format!("Cannot run after_rel hook '{name}'"))?;
+        }
+        Ok(())
+    }
+
+    fn hook_runner(&self, name: &str, full_command: &[String]) -> anyhow::Result<CmdRunner> {
+        let [command, args @ ..] = full_command else {
+            bail!("error reading '{name}' after_rel hook");
+        };
+        CmdRunner::build(command, args, &self.conf.path)
     }
 
     pub fn persist(&self) -> anyhow::Result<()> {
@@ -81,12 +102,8 @@ impl<F: FileSystem + 'static> PanModule<F> {
     pub fn hook_after_rel(&mut self) -> anyhow::Result<()> {
         self.package.hook_after_rel()?;
         for (name, full_command) in self.conf.hooks.after_rel.iter() {
-            let [command, args @ ..] = full_command.as_slice() else {
-                bail!("error reading '{name}' after_rel hook");
-            };
             crate::cli_io::stdout(&format!("running after_rel hook {name}\n"));
-            let mut runner = CmdRunner::build(command, args, &self.conf.path)?;
-            runner.run()?;
+            self.hook_runner(name, full_command)?.run()?;
         }
         Ok(())
     }

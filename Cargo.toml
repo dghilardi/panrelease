@@ -56,3 +56,6 @@ tempfile = "3"
 [profile.release]
 # Tell `rustc` to optimize for small code size.
 opt-level = "s"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+which = "8"

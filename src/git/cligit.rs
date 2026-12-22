@@ -205,7 +205,22 @@ impl GitRepo {
         Ok(history.lines().map(str::to_owned).collect())
     }
 
-    pub fn update_and_commit(&self, version: semver::Version) -> anyhow::Result<()> {
+    pub fn validate_release(&self, tag: &str) -> anyhow::Result<()> {
+        use anyhow::Context;
+        let reference = format!("refs/tags/{tag}");
+        self.read_git(&["check-ref-format", &reference])
+            .with_context(|| format!("Invalid Git tag '{tag}'"))?;
+        let prefix = tag.split_once('/').map_or(tag, |(first, _)| first);
+        let existing = self.read_git(&[
+            "for-each-ref", "--format=%(refname:strip=2)", &format!("refs/tags/{prefix}"),
+        ])?;
+        super::check_tag_available(tag, existing.lines())?;
+        self.read_git(&["var", "GIT_AUTHOR_IDENT"])?;
+        self.read_git(&["var", "GIT_COMMITTER_IDENT"])?;
+        Ok(())
+    }
+
+    pub fn update_and_commit(&self, version: semver::Version, tag_descr: String) -> anyhow::Result<()> {
         CmdRunner::build(
             "git",
             &[String::from("add"), String::from("-u")],
@@ -226,11 +241,6 @@ impl GitRepo {
             &self.path,
         )?
         .run()?;
-
-        let tag_descr = self
-            .config
-            .tag_template
-            .replace("{{version}}", &version.to_string());
 
         if self.config.force_sign {
             CmdRunner::build(

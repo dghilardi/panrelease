@@ -54,6 +54,12 @@ impl CmdRunner {
         }
     }
 
+    pub fn validate(&self) -> Result<()> {
+        which::which_in(&self.cmd_name, std::env::var_os("PATH"), &self.cwd)
+            .map(|_| ())
+            .map_err(|_| self.not_found_error())
+    }
+
     pub fn run(&mut self) -> Result<()> {
         let mut process = self.command.spawn()
             .map_err(|e| if e.kind() == io::ErrorKind::NotFound {
@@ -114,6 +120,11 @@ impl CmdRunner {
             args: args.to_vec(),
             dir: dir.as_ref().to_path_buf(),
         })
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        wasm_utils::validate_command(&self.program, &self.dir.to_string_lossy())
+            .map_err(|e| anyhow!("Cannot run `{}`: {e:?}", self.program))
     }
 
     fn js_args(&self) -> js_sys::Array {

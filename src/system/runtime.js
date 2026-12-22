@@ -49,6 +49,8 @@ function resolveCommand(program, cwd) {
     throw new Error(`command not found: ${program} — check your PATH`);
 }
 
+exports.validateCommand = (program, cwd) => { resolveCommand(program, cwd); };
+
 // Never join arguments into a shell command. Inherit output for hooks and
 // capture it only for commands whose result is parsed by the release engine.
 exports.runCommand = (program, args, cwd) => {

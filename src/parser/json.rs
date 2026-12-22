@@ -42,8 +42,9 @@ fn json_type_name(v: &JsonValue<'_>) -> &'static str {
 
 impl FormatCodec for JsonString {
     fn extract(&self, path: &str) -> anyhow::Result<Option<&str>> {
-        let (_, parsed) = root::<(&str, ErrorKind)>(&self.inner)
+        let (remaining, parsed) = root::<(&str, ErrorKind)>(&self.inner)
             .map_err(|e| anyhow!("JSON parse error: {e}"))?;
+        anyhow::ensure!(remaining.is_empty(), "JSON parse error: unexpected trailing data");
         let path_parts: Vec<&str> = path.split('.').collect();
 
         let mut next = &parsed;

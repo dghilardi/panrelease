@@ -30,3 +30,14 @@ fn stable_release_tag(tag: &str, template: &str) -> bool {
     crate::project::strict::version_from_tag(tag, template)
         .is_some_and(|version| version.pre.is_empty() && version.build.is_empty())
 }
+
+// Git cannot store both "release" and "release/1.0.0" as tags.
+fn check_tag_available<'a>(tag: &str, existing: impl Iterator<Item = &'a str>) -> anyhow::Result<()> {
+    let parent = |a: &str, b: &str| b.strip_prefix(a).is_some_and(|rest| rest.starts_with('/'));
+    for name in existing {
+        anyhow::ensure!(name != tag, "Git tag '{tag}' already exists");
+        anyhow::ensure!(!parent(tag, name) && !parent(name, tag),
+            "Git tag '{tag}' conflicts with existing tag '{name}'");
+    }
+    Ok(())
+}

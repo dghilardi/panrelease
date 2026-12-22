@@ -23,19 +23,34 @@ impl <F: FileSystem> CargoPackage<F> {
             filesystem: PhantomData,
         })
     }
+
+    fn version_field(&self) -> anyhow::Result<&str> {
+        let package = self.doc.get("package")
+            .and_then(|item| item.as_table_like())
+            .ok_or_else(|| anyhow::anyhow!("cannot find [package] table in {:?}", self.path.join("Cargo.toml")))?;
+        package.get("version")
+            .and_then(|item| item.as_str())
+            .ok_or_else(|| anyhow::anyhow!("expected a string [package].version in {:?}", self.path.join("Cargo.toml")))
+    }
+
+    fn check_runner(&self) -> anyhow::Result<CmdRunner> {
+        CmdRunner::build("cargo", &[String::from("check")], &self.path)
+    }
 }
 
 impl <F: FileSystem> PanPackage for CargoPackage<F> {
     fn extract_version(&self) -> anyhow::Result<Version> {
-        let Some(ver) = self.doc["package"]["version"].as_str() else {
-            anyhow::bail!("cannot find version in Cargo.toml")
-        };
-        Ok(Version::from_str(ver)?)
+        Ok(Version::from_str(self.version_field()?)?)
     }
 
     fn set_version(&mut self, version: &Version) -> anyhow::Result<()> {
         self.doc["package"]["version"] = toml_edit::value(version.to_string());
         Ok(())
+    }
+
+    fn preflight(&self) -> anyhow::Result<()> {
+        self.version_field()?;
+        self.check_runner()?.validate()
     }
 
     fn persist(&self) -> anyhow::Result<()> {
@@ -44,8 +59,7 @@ impl <F: FileSystem> PanPackage for CargoPackage<F> {
     }
 
     fn hook_after_rel(&self) -> anyhow::Result<()> {
-        let mut runner = CmdRunner::build("cargo", &[String::from("check")], &self.path)?;
-        runner.run()?;
+        self.check_runner()?.run()?;
         Ok(())
     }
 }

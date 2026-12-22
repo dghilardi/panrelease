@@ -233,8 +233,23 @@ impl <F: FileSystem + 'static> PanProject<F> {
             _ => None,
         };
 
-        for mut module in self.extract_modules()? {
-            module.set_version(&new_version)?;
+        // Prepare every module before the first write or hook.
+        let mut modules = self.extract_modules()?;
+        for module in &mut modules {
+            module.prepare(&new_version)?;
+        }
+        let VcsConfig::Git(git) = self.conf.vcs();
+        let tag = git.tag_template.replace("{{version}}", &new_version.to_string());
+        anyhow::ensure!(!tag.starts_with('-') && !tag.contains('\0'), "Invalid Git tag '{tag}'");
+        self.repo.validate_release(&tag)?;
+
+        // Hooks can update the changelog, so read it again when applying the release.
+        let changelog = self.path.join("CHANGELOG.md");
+        if F::is_a_file(&changelog) {
+            F::read_string(&changelog).context("Cannot read CHANGELOG.md")?;
+        }
+
+        for module in &mut modules {
             module.persist()?;
             module.hook_after_rel()?;
         }
@@ -243,7 +258,7 @@ impl <F: FileSystem + 'static> PanProject<F> {
             updates.apply::<F>(&self.repo, &new_version)?;
         }
         self.update_changelog(&new_version)?;
-        self.repo.update_and_commit(new_version)?;
+        self.repo.update_and_commit(new_version, tag)?;
 
         Ok(())
     }

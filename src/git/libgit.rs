@@ -212,11 +212,20 @@ impl GitRepo {
         Ok(changed)
     }
 
-    pub fn update_and_commit(&self, version: semver::Version) -> anyhow::Result<()> {
+    pub fn validate_release(&self, tag: &str) -> anyhow::Result<()> {
         if self.config.force_sign {
-            anyhow::bail!("Commit/tag sign is not supported in lib mode...");
+            anyhow::bail!("The libgit backend does not support signing commits or tags");
         }
 
+        let reference = format!("refs/tags/{tag}");
+        anyhow::ensure!(git2::Reference::is_valid_name(&reference), "Invalid Git tag '{tag}'");
+        super::check_tag_available(tag, self.repo.tag_names(None)?.iter().flatten().flatten())?;
+        self.repo.signature()?;
+        self.repo.head()?.peel_to_commit()?;
+        Ok(())
+    }
+
+    pub fn update_and_commit(&self, version: semver::Version, tag_descr: String) -> anyhow::Result<()> {
         let mut index = self.repo.index()?;
         index.update_all(["*"].iter(), Some(&mut (|name, _content| {
             log::debug!("Adding {:?}", name);
@@ -233,7 +242,6 @@ impl GitRepo {
         let commit_oid = self.repo.commit(Some("HEAD"), &signature, &signature, &descr, &tree, &[&parent_commit])?;
 
         let commit_obj = self.repo.find_object(commit_oid, None)?;
-        let tag_descr = self.config.tag_template.replace("{{version}}", &descr);
         self.repo.tag_lightweight(&tag_descr, &commit_obj, false)?;
 
         Ok(())

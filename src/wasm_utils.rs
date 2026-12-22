@@ -49,6 +49,9 @@ extern "C" {
     #[wasm_bindgen(js_name = isDirectory, catch)]
     pub fn is_directory(path: &str) -> Result<bool, JsValue>;
 
+    #[wasm_bindgen(js_name = validateCommand, catch)]
+    pub fn validate_command(program: &str, cwd: &str) -> Result<(), JsValue>;
+
     #[wasm_bindgen(js_name = runCommand, catch)]
     pub fn run_command(program: &str, args: js_sys::Array, cwd: &str) -> Result<(), JsValue>;
 
