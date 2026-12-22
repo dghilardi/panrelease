@@ -1,6 +1,6 @@
 {
   "name": "panrelease",
-  "version": "0.20.3",
+  "version": "0.20.4",
   "description": "Release Cargo, npm, Maven, Gradle and custom manifests together with one version, changelog and Git tag",
   "keywords": [
     "release",
