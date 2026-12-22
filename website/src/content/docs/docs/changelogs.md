@@ -9,7 +9,7 @@ Panrelease updates `CHANGELOG.md` at the repository root. If the file does not e
 
 On release, a version heading with the current UTC date is inserted below `## [Unreleased]`, so the unreleased entries now belong to that version:
 
-```markdown
+```text title="CHANGELOG.md"
 ## [Unreleased]
 
 ## [1.3.0] 2026-03-05
@@ -24,7 +24,7 @@ If there is no `## [Unreleased]` heading, panrelease adds one before the first `
 
 This is the default. Write entries under `## [Unreleased]`, grouped as in [Keep a Changelog](https://keepachangelog.com/), and commit them before releasing:
 
-```markdown
+```text title="CHANGELOG.md"
 ## [Unreleased]
 
 ### Added

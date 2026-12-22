@@ -40,7 +40,7 @@ Initialization detects a supported package at the root. Review the generated con
 
 Create `CHANGELOG.md` at the root if you want Panrelease to update release notes. Keep existing entries and add the notes for this release under `## [Unreleased]`.
 
-```markdown
+```text title="CHANGELOG.md"
 # Changelog
 
 ## [Unreleased]
