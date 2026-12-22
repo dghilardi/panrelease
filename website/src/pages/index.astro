@@ -1,0 +1,135 @@
+---
+import { Code } from 'astro:components';
+import projectConfig from '../../../.panproject.toml?raw';
+import ReleaseDemo from '../components/ReleaseDemo.astro';
+import '../styles/landing.css';
+
+const base = import.meta.env.BASE_URL;
+const docs = base + 'docs/';
+const repo = 'https://github.com/dghilardi/panrelease';
+const config = projectConfig.trim();
+const title = 'Panrelease — One version across your stack';
+const description = 'Release Rust, Node.js and Java packages together. Synchronize manifests, update your changelog and create one Git tag with a single command.';
+const guides = [
+  ['Monorepos', 'Connect Cargo, npm, Maven, Gradle and custom manifests.', 'monorepos'],
+  ['Changelogs', 'Combine release notes with entries from Git commits.', 'changelogs'],
+  ['Strict mode', 'Set release rules for your main, feature and fix branches.', 'strict-mode'],
+  ['CI and publishing', 'Build from a tag and publish on your own terms.', 'ci'],
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(base, Astro.site)} />
+    <link rel="canonical" href={new URL(base, Astro.site)} />
+    <link rel="icon" type="image/svg+xml" href={base + 'favicon.svg'} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap">
+      <a href={base} aria-label="Panrelease home"><img src={base+'brand/panrelease-light.svg'} width="186" height="32" alt="Panrelease" /></a>
+      <nav aria-label="Main">
+        <a href={docs}>Docs</a>
+        <a class="ref" href={docs+'cli/'}>CLI reference</a>
+        <a class="ref" href={repo+'/blob/main/CHANGELOG.md'}>Changelog</a>
+        <a href={repo}>GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero wrap columns">
+        <div>
+          <h1>One version<br/>across your<br/><em>stack.</em></h1>
+          <p>Release Rust, Node.js and Java packages together. Panrelease updates your manifests and changelog, then creates one Git commit and tag.</p>
+          <div class="actions">
+            <a class="primary" href={docs}>Get started <span aria-hidden="true">→</span></a>
+            <a href={docs+'cli/'}>Explore the CLI</a>
+          </div>
+        </div>
+        <ReleaseDemo />
+      </section>
+      <section class="install wrap" aria-label="Installation">
+        <strong>Install with</strong>
+        <div class="choices" role="group" aria-label="Installation method">
+          <button type="button" aria-pressed="true" data-install="cargo install panrelease --locked">Cargo</button>
+          <button type="button" aria-pressed="false" data-install="npm install --global panrelease">npm</button>
+        </div>
+        <div class="command">
+          <code id="command">cargo install panrelease --locked</code>
+          <button type="button" id="copy" aria-label="Copy install command">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/>
+            </svg>
+          </button>
+          <output id="feedback"></output>
+        </div>
+        <a href={repo+'/releases/latest'}>Download binaries <span aria-hidden="true">↗</span></a>
+      </section>
+      <section class="example">
+        <div class="columns wrap">
+          <div>
+            <h2>How Panrelease<br/>releases itself.</h2>
+            <p>Our Rust crate and npm package live in the same repository. We mark the crate as the main module so both packages take their next version from <code>Cargo.toml</code>.</p>
+            <p>One <code>panrelease release patch</code> updates both packages and runs our build and test hooks before tagging the commit.</p>
+            <a href={docs+'monorepos/'}>Set up a monorepo <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="config">
+            <a href={repo+'/blob/main/.panproject.toml'}>.panproject.toml <span aria-hidden="true">↗</span></a>
+            <Code code={config} lang="toml" theme="github-dark" />
+          </div>
+        </div>
+      </section>
+      <section class="wrap guides columns">
+        <div>
+          <h2>Release guides</h2>
+          <a href={docs+'configuration/'}>Configuration reference <span aria-hidden="true">→</span></a>
+        </div>
+        <div>
+          {guides.map(([label, detail, slug]) => (
+            <a href={docs + slug + '/'}><strong>{label}</strong><span aria-hidden="true">→</span><small>{detail}</small></a>
+          ))}
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <img src={base+'brand/icon-light.svg'} alt="Panrelease" width="38" height="38" />
+      <a href={repo+'/blob/main/LICENSE'}>MIT License</a>
+      <a href="https://crates.io/crates/panrelease">crates.io</a>
+      <a href="https://www.npmjs.com/package/panrelease">npm</a>
+      <a href={repo}>GitHub</a>
+    </footer>
+    <script>
+      const installers = document.querySelectorAll<HTMLButtonElement>('[data-install]');
+      const command = document.querySelector('#command')!;
+      const feedback = document.querySelector('#feedback')!;
+      let timer: number;
+      for (const button of installers) {
+        button.onclick = () => {
+          installers.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+          command.textContent = button.dataset.install!;
+          feedback.textContent = '';
+        };
+      }
+      document.querySelector('#copy')!.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(command.textContent!);
+          feedback.textContent = 'Copied';
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(command);
+          window.getSelection()?.removeAllRanges();
+          window.getSelection()?.addRange(range);
+          feedback.textContent = 'Selected for manual copy';
+        }
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => feedback.textContent = '', 2000);
+      });
+    </script>
+  </body>
+</html>

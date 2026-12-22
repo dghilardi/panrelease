@@ -1,0 +1,98 @@
+---
+const files = [
+  { path: 'Cargo.toml', symbol: '[ ]' },
+  { path: 'package.json', symbol: '{ }' },
+  { path: 'CHANGELOG.md', symbol: ' # ' },
+];
+const levels = { patch: '1.4.3', minor: '1.5.0', major: '2.0.0' };
+---
+<figure aria-label="Interactive example of a release from 1.4.2">
+  <figcaption>
+    <code><span aria-hidden="true">$ </span>panrelease release</code>
+    <div role="group" aria-label="Release level">
+      {Object.entries(levels).map(([level, version]) => (
+        <button type="button" aria-pressed={level === 'minor'} data-version={version}>{level}</button>
+      ))}
+    </div>
+  </figcaption>
+  <div class="drawing" aria-hidden="true">
+    <svg viewBox="0 0 540 374" fill="none">
+      <g stroke="#acb1bc" stroke-width="1.5">
+        <path d="M4 13h16M12 5v16M520 13h16M528 5v16M4 358h16M12 350v16M520 358h16M528 350v16"/>
+      </g>
+      <g stroke="#18213d" stroke-width="2.5">
+        <path d="M349 58h66q32 0 32 32v110q0 52-52 52H178q-50 0-50 48h79"/>
+        <path d="M349 120h98M349 182h66q32 0 32-32"/>
+        <circle cx="447" cy="120" r="6" fill="#18213d"/>
+      </g>
+      {files.map(({path, symbol}, i) => (
+        <g transform={`translate(39 ${33 + i * 62})`}>
+          <rect width="367" height="50" rx="8" fill="#fffefa" stroke="#18213d" stroke-width="1.8"/>
+          <text x="16" y="31" font-size="16" font-weight="800" fill="#bc3814">{symbol}</text>
+          <text x="56" y="31" font-weight="600">{path}</text>
+          <g transform="translate(207 0)">
+            <text x="0" y="31" fill="#687082">1.4.2</text>
+            <path d="M58 25h19m-6-6 6 6-6 6" stroke="#707787" stroke-width="1.6"/>
+            <text x="89" y="31" font-weight="800" data-result>1.5.0</text>
+          </g>
+          <circle cx="367" cy="25" r="5" stroke="#18213d" stroke-width="2.2" fill="#fffefa"/>
+        </g>
+      ))}
+      <g class="tag" transform="rotate(-7 314 283)">
+        <path d="M157 280 201 231H472V330H201Z" fill="#f45329" stroke="#18213d" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="209" cy="280" r="13" fill="#f7f6f0" stroke="#18213d" stroke-width="2.5"/>
+        <text x="241" y="299" font-size="51" letter-spacing="-2" font-weight="800">v<tspan data-result>1.5.0</tspan></text>
+        <path d="M432 244v73" stroke="#18213d" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <text transform="translate(458 312) rotate(-90)" font-size="14" font-weight="700">GIT TAG</text>
+      </g>
+      <path d="M128 300h82" stroke="#18213d" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <output class="sr-only">Minor release from 1.4.2 to 1.5.0 in both manifests and the changelog, with Git tag v1.5.0.</output>
+</figure>
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-version]');
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const version = button.dataset.version!;
+      buttons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+      document.querySelectorAll('[data-result]').forEach(label => label.textContent = version);
+      document.querySelector('figure output')!.textContent =
+        `${button.textContent} release from 1.4.2 to ${version} in both manifests and the changelog, with Git tag v${version}.`;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.querySelector('.drawing svg')!.animate(
+          [{ opacity: 0.65, translate: '0 -4px' }, { opacity: 1, translate: '0 0' }],
+          { duration: 230, easing: 'ease-out' },
+        );
+      }
+    });
+  }
+</script>
+<style>
+  figure { margin: 0; min-width: 0; }
+  figcaption, figcaption div { display: flex; align-items: center; }
+  figcaption {
+    font: 550 clamp(.78rem, 1.13vw, .98rem) var(--mono);
+    color: #fffefa; background: var(--ink); padding: 12px 14px 12px 20px;
+    justify-content: space-between; gap: 8px; border-radius: 12px;
+  }
+  code { white-space: nowrap; font: inherit; }
+  code span { color: #ff8864; }
+  figcaption div { gap: 1px; }
+  button { background: none; color: #d3d8e6; border: 0; cursor: pointer; font: inherit; border-radius: 6px; padding: 9px 11px; }
+  button:hover { color: white; background: #394362; }
+  button[aria-pressed=true] { color: var(--ink); font-weight: 750; background: #ff8057; }
+  button:focus-visible { outline-color: white; }
+  .drawing {
+    margin-top: 20px;
+    background: radial-gradient(circle, #18213d23 0.9px, transparent 1px) center / 16px 16px;
+  }
+  svg { display: block; width: 100%; }
+  text { font-family: var(--mono); }
+  text:not([fill]) { fill: var(--ink); }
+  @media (max-width: 1000px) and (min-width: 801px), (max-width: 480px) {
+    figcaption { flex-wrap: wrap; justify-content: center; padding: 12px; font-size: .86rem; }
+    code { text-align: center; width: 100%; }
+    button { padding: 8px 14px; }
+  }
+</style>
