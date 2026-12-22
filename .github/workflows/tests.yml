@@ -11,11 +11,16 @@ env:
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
+    strategy:
+      matrix:
+        rust: ["1.87.0", stable]
+    env:
+      RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
     steps:
     - uses: actions/checkout@v4
+    - name: Install Rust
+      run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
     - name: Run tests
       run: cargo test --locked --verbose
 
@@ -29,10 +34,15 @@ jobs:
       run: rustup target add wasm32-unknown-unknown
     - name: Build WASM32
       run: ./build.sh
-    - name: Node setup
-      uses: actions/setup-node@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "18"
+    - name: Test the packed CLI on Node.js 18
+      working-directory: ./nodejs
+      run: npm test
+    - uses: actions/setup-node@v4
       with:
         node-version: "24"
-    - name: Run npm packed CLI E2E tests
+    - name: Test the packed CLI on Node.js 24
       working-directory: ./nodejs
       run: npm test
