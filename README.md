@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://dghilardi.github.io/panrelease/">Interactive demo</a> ·
-  <a href="https://dghilardi.github.io/panrelease/docs/">Get started</a> ·
-  <a href="https://dghilardi.github.io/panrelease/docs/cli/">CLI reference</a> ·
+  <a href="https://d71.dev/panrelease/">Interactive demo</a> ·
+  <a href="https://d71.dev/panrelease/docs/">Get started</a> ·
+  <a href="https://d71.dev/panrelease/docs/cli/">CLI reference</a> ·
   <a href="https://github.com/dghilardi/panrelease/blob/main/CHANGELOG.md">Changelog</a>
 </p>
 
@@ -84,7 +84,7 @@ git show --stat HEAD
 git tag --points-at HEAD
 ```
 
-Panrelease checks all configured modules before writing files. If a package manager or hook fails during execution, inspect the changes [before retrying](https://dghilardi.github.io/panrelease/docs/troubleshooting/). There is no automatic rollback.
+Panrelease checks all configured modules before writing files. If a package manager or hook fails during execution, inspect the changes [before retrying](https://d71.dev/panrelease/docs/troubleshooting/). There is no automatic rollback.
 
 ## Supported projects
 
@@ -98,10 +98,10 @@ Panrelease checks all configured modules before writing files. If a package mana
 
 ## Guides
 
-- [Configure modules and hooks](https://dghilardi.github.io/panrelease/docs/configuration/) or [release a Tauri app](https://dghilardi.github.io/panrelease/docs/monorepos/).
-- [Generate changelogs](https://dghilardi.github.io/panrelease/docs/changelogs/) from Conventional Commits or Gitmoji.
-- [Enforce branch rules](https://dghilardi.github.io/panrelease/docs/strict-mode/) and [create post releases](https://dghilardi.github.io/panrelease/docs/cli/#post-releases) for internal builds.
-- [Use Panrelease in CI](https://dghilardi.github.io/panrelease/docs/ci/) or [configure coding agents](https://dghilardi.github.io/panrelease/docs/agents/).
+- [Configure modules and hooks](https://d71.dev/panrelease/docs/configuration/) or [release a Tauri app](https://d71.dev/panrelease/docs/monorepos/).
+- [Generate changelogs](https://d71.dev/panrelease/docs/changelogs/) from Conventional Commits or Gitmoji.
+- [Enforce branch rules](https://d71.dev/panrelease/docs/strict-mode/) and [create post releases](https://d71.dev/panrelease/docs/cli/#post-releases) for internal builds.
+- [Use Panrelease in CI](https://d71.dev/panrelease/docs/ci/) or [configure coding agents](https://d71.dev/panrelease/docs/agents/).
 
 ## Contributing
 

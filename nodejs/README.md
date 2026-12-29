@@ -9,7 +9,7 @@
 
 **One version across your stack.** Release an npm package together with a Rust crate, a Java service or a custom version file. Panrelease updates the configured manifests, refreshes lockfiles, updates an existing changelog and creates a local Git commit and tag.
 
-[Documentation](https://dghilardi.github.io/panrelease/docs/) · [CLI reference](https://dghilardi.github.io/panrelease/docs/cli/) · [GitHub](https://github.com/dghilardi/panrelease)
+[Documentation](https://d71.dev/panrelease/docs/) · [CLI reference](https://d71.dev/panrelease/docs/cli/) · [GitHub](https://github.com/dghilardi/panrelease)
 
 ## Install
 
@@ -44,7 +44,7 @@ git show --stat HEAD
 git tag --points-at HEAD
 ```
 
-Choose `minor`, `major` or a specific version instead of `patch` as needed. [Post releases](https://dghilardi.github.io/panrelease/docs/cli/#post-releases) use build metadata and are intended for internal builds.
+Choose `minor`, `major` or a specific version instead of `patch` as needed. [Post releases](https://d71.dev/panrelease/docs/cli/#post-releases) use build metadata and are intended for internal builds.
 
 ## Use a package script
 
@@ -56,12 +56,12 @@ Choose `minor`, `major` or a specific version instead of `patch` as needed. [Pos
 }
 ```
 
-Run `npm run release -- minor` from a clean working tree. For a [monorepo](https://dghilardi.github.io/panrelease/docs/monorepos/), mark one module as the source of the version and list the others in the same configuration.
+Run `npm run release -- minor` from a clean working tree. For a [monorepo](https://d71.dev/panrelease/docs/monorepos/), mark one module as the source of the version and list the others in the same configuration.
 
 ## Automation
 
 Use `npx panrelease show --format docker-tag` to print a container tag. The CLI writes diagnostics to stderr and exits with `0` on success, `2` for invalid arguments and `1` for runtime errors.
 
-Panrelease checks every module before writing files. If a command fails during execution, [inspect the changes before retrying](https://dghilardi.github.io/panrelease/docs/troubleshooting/). Push and publish separately when ready.
+Panrelease checks every module before writing files. If a command fails during execution, [inspect the changes before retrying](https://d71.dev/panrelease/docs/troubleshooting/). Push and publish separately when ready.
 
 [MIT license](https://github.com/dghilardi/panrelease/blob/main/LICENSE) · [Report an issue](https://github.com/dghilardi/panrelease/issues)

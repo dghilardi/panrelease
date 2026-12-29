@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 export default defineConfig({
-  site: 'https://dghilardi.github.io',
+  site: 'https://d71.dev',
   base: '/panrelease',
   trailingSlash: 'always',
   integrations: [
